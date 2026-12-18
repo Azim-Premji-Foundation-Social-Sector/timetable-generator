@@ -8,6 +8,11 @@
 - [Roles](access/roles.md) — the app roles, who runs the programme office, and the retired Timetable
   Manager role.
 
+## Master Data
+- [Cohorts](master-data/cohorts.md) — cohort fields and the Cohorts upload sheet.
+- [Faculty](master-data/faculty.md) — faculty fields in Master Data and where the evening flag is set.
+- [Classrooms & labs](master-data/rooms.md) — room types (Classroom or Lab) and where rooms are kept.
+
 ## Campuses
 - [Campuses and terms](campuses/campuses.md) — campus screens, the New term dialog, and deleting a campus.
 

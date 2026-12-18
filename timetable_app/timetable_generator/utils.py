@@ -43,6 +43,14 @@ def clear_week_cache(plan: str | None = None):
 		cache.clear()
 
 
+def reject_either_room(doc):
+	"""EITHER (a room usable as classroom or lab) is no longer offered: each room is a Classroom or a Lab."""
+	if (doc.room_type or "").upper() == "EITHER":
+		frappe.throw(
+			_("Room {0}: type Either is no longer used. Choose Classroom or Lab.").format(doc.room_id or doc.name)
+		)
+
+
 def clean(doc, *fields):
 	for f in fields:
 		v = doc.get(f)

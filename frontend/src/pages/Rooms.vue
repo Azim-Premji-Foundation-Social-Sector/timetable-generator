@@ -17,7 +17,7 @@
     </div>
     <DataTable table-key="rooms" :columns="columns" :rows="rows" :loading="list.list.loading" :search-keys="['room_id', 'room_name', 'building', 'lab_type', 'layouts']"
       search-placeholder="Search room, building, lab type, layout" :filters="filters" @row-click="edit">
-      <template #cell-room_type="{ value }"><Badge size="sm" :theme="value === 'LAB' ? 'blue' : value === 'EITHER' ? 'orange' : 'gray'" :label="value" /></template>
+      <template #cell-room_type="{ value }"><Badge size="sm" :theme="value === 'LAB' ? 'blue' : 'gray'" :label="value" /></template>
     </DataTable>
   </div>
   <RecordDialog v-model:open="open" doctype="TT Room" label="room" :plan="plan.name" :record="current" :fields="fields" :slots="slots"
@@ -70,14 +70,14 @@ const columns = computed(() => [
 const uniq = (k) => [...new Set(rows.value.map((r) => r[k]).filter(Boolean))].sort()
 const filters = computed(() => [
   { key: 'building', label: 'Building', options: uniq('building') },
-  { key: 'room_type', label: 'Type', options: ['CLASSROOM', 'LAB', 'EITHER'] },
+  { key: 'room_type', label: 'Type', options: ['CLASSROOM', 'LAB'] },
   { key: 'capacity', label: 'Seats', options: [30, 50, 70, 100].map((n) => ({ label: `${n}+ seats`, value: String(n) })), match: (r, v) => (r.capacity || 0) >= Number(v) },
 ])
 const fields = computed(() => [
   { group: 'Room', fieldname: 'room_id', label: 'Room ID', reqd: true, setOnly: true },
   { group: 'Room', fieldname: 'room_name', label: 'Room name' },
   { group: 'Room', fieldname: 'building', label: 'Building' },
-  { group: 'Room', fieldname: 'room_type', label: 'Type', type: 'select', options: [{ label: 'Classroom', value: 'CLASSROOM' }, { label: 'Lab', value: 'LAB' }, { label: 'Either', value: 'EITHER' }] },
+  { group: 'Room', fieldname: 'room_type', label: 'Type', type: 'select', options: [{ label: 'Classroom', value: 'CLASSROOM' }, { label: 'Lab', value: 'LAB' }] },
   { group: 'Room', fieldname: 'capacity', label: 'Capacity', type: 'int', depends: (f) => f.room_type !== 'LAB' },
   { group: 'Room', fieldname: 'lab_type', label: 'Lab type', depends: (f) => f.room_type !== 'CLASSROOM' },
   { group: 'Room', fieldname: 'layouts', label: 'Layouts', type: 'tags', case: 'upper', options: () => plan.options.data?.layouts || [] },

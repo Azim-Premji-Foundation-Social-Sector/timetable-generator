@@ -37,23 +37,23 @@ SPECS = [
 	},
 	{
 		"key": "cohorts", "doctype": "TT Cohort", "sheets": ["Cohorts"], "code": "cohort_id",
-		"columns": {"cohort_id": ["cohort_id", "cohort"], "programme": ["program_id", "programme"], "intake_year": ["intake_year"],
+		"columns": {"cohort_id": ["cohort_id", "cohort"], "programme": ["program_id", "programme"],
 					"students": ["students"], "disabled": ["disabled"]},
-		"types": {"intake_year": "int", "students": "int", "disabled": "check"}, "links": {"programme": "programmes"},
+		"types": {"students": "int", "disabled": "check"}, "links": {"programme": "programmes"},
 	},
 	{
 		"key": "rooms", "doctype": "TT Room Master", "sheets": ["Rooms", "Classrooms"], "code": "room_id",
 		"columns": {"room_id": ["room_id", "id"], "room_name": ["room_name", "name"], "building": ["building"],
 					"room_type": ["room_type", "type"], "capacity": ["capacity", "classroom_capacity"], "lab_type": ["lab_type"],
 					"layouts": ["layouts", "room_layout"], "disabled": ["disabled"]},
-		"types": {"capacity": "int", "room_type": ("CLASSROOM", "LAB", "EITHER"), "disabled": "check"}, "links": {},
+		"types": {"capacity": "int", "room_type": ("CLASSROOM", "LAB"), "disabled": "check"}, "links": {},
 	},
 	{
 		"key": "faculty", "doctype": "TT Faculty Master", "sheets": ["Faculty"], "code": "faculty_id",
 		"columns": {"faculty_id": ["faculty_id", "id", "email"], "faculty_name": ["faculty_name", "name"],
-					"school": ["school_code", "school"], "department": ["department"], "evening": ["evening", "evening?"],
+					"school": ["school_code", "school"],
 					"disabled": ["disabled"]},
-		"types": {"faculty_id": "email", "evening": "check", "disabled": "check"}, "links": {"school": "schools"},
+		"types": {"faculty_id": "email", "disabled": "check"}, "links": {"school": "schools"},
 	},
 	{
 		"key": "slots", "doctype": "TT Time Slot", "sheets": ["Slots", "Time Slots"], "code": "slot_index",

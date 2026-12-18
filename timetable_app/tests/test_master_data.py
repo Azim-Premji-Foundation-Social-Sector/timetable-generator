@@ -71,6 +71,22 @@ class MasterData(unittest.TestCase):
 		with self.assertRaises(frappe.PermissionError):
 			master_data.get_summary(self.campus)
 
+	def test_room_type_either_is_not_offered(self):
+		"""Every room is a Classroom or a Lab: Either is refused in Master Data, plan rooms and the upload."""
+		from timetable_app.api import data_io, master_upload
+
+		self.assertEqual(frappe.get_meta("TT Room Master").get_field("room_type").options.split("\n"), ["CLASSROOM", "LAB"])
+		self.assertEqual(frappe.get_meta("TT Room").get_field("room_type").options.split("\n"), ["CLASSROOM", "LAB"])
+		room = {"room_id": "R1", "room_type": "EITHER", "capacity": 40, "lab_type": "COMPUTER LAB"}
+		with self.assertRaisesRegex(frappe.ValidationError, "Either is no longer used"):
+			frappe.get_doc({"doctype": "TT Room Master", "campus": self.campus, **room}).insert()
+		plan = data_io.create_plan(f"_TT Test {frappe.generate_hash(length=6)}", campus=self.campus)
+		with self.assertRaisesRegex(frappe.ValidationError, "Either is no longer used"):
+			frappe.get_doc({"doctype": "TT Room", "plan": plan, **room}).insert()
+		url = self._file({"Rooms": (["room_id", "room_type", "capacity"], [["R1", "either", 40], ["R2", "lab", 30]])})
+		pv = master_upload.preview(self.campus, url)
+		self.assertEqual({(e["sheet"], e["row"]) for e in pv["errors"]}, {("Rooms", 2)}, pv["errors"])
+
 	def test_copy_from_plan(self):
 		from timetable_app.api import data_io, master_data
 
@@ -140,9 +156,9 @@ class MasterData(unittest.TestCase):
 		return {
 			"Schools": (["school_code", "school_name"], [["sod", "School of Development"]]),
 			"Programmes": (["program_id", "program_name", "school_code", "level"], [["madev", "MA Development", "SOD", "pg"]]),
-			"Cohorts": (["cohort_id", "program_id", "intake_year"], [["madev26", "MADEV", 2026]]),
+			"Cohorts": (["cohort_id", "program_id", "intake_year"], [["madev26", "MADEV", 2026]]),  # intake_year: old column, ignored
 			"Rooms": (["room_id", "room_name", "room_type", "capacity"], [["B3-1-08", "Hampi 108", "classroom", 50]]),
-			"Faculty": (["faculty_id", "faculty_name", "school_code", "evening"], [["Jane.Doe@apu.edu.in", "Jane Doe", "sod", "yes"]]),
+			"Faculty": (["faculty_id", "faculty_name", "school_code", "evening", "department"], [["Jane.Doe@apu.edu.in", "Jane Doe", "sod", "yes", "Economics"]]),  # evening, department: old columns, ignored
 			"Slots": (["slot_index", "label", "start_time", "end_time", "regular"], [[1, "Slot 1", datetime.time(8, 30), "10:30", 1]]),
 		}
 
@@ -159,10 +175,13 @@ class MasterData(unittest.TestCase):
 		school = frappe.db.get_value("TT School", {"campus": self.campus, "school_code": "SOD"}, "name")
 		prog = frappe.get_value("TT Programme Master", {"campus": self.campus, "program_id": "MADEV"}, ["school", "level"], as_dict=True)
 		self.assertEqual((prog.school, prog.level), (school, "PG"))
-		cohort = frappe.get_value("TT Cohort", {"campus": self.campus, "cohort_id": "MADEV26"}, ["school", "intake_year"], as_dict=True)
-		self.assertEqual((cohort.school, cohort.intake_year), (school, 2026))
-		fac = frappe.get_value("TT Faculty Master", {"campus": self.campus}, ["faculty_id", "evening", "school"], as_dict=True)
-		self.assertEqual((fac.faculty_id, fac.evening, fac.school), ("jane.doe@apu.edu.in", 1, school))
+		cohort = frappe.get_value("TT Cohort", {"campus": self.campus, "cohort_id": "MADEV26"}, ["school"], as_dict=True)
+		self.assertEqual(cohort.school, school)
+		self.assertFalse(frappe.get_meta("TT Cohort").has_field("intake_year"))  # removed from cohorts
+		fac = frappe.get_value("TT Faculty Master", {"campus": self.campus}, ["faculty_id", "school"], as_dict=True)
+		self.assertEqual((fac.faculty_id, fac.school), ("jane.doe@apu.edu.in", school))
+		meta = frappe.get_meta("TT Faculty Master")
+		self.assertFalse(meta.has_field("department") or meta.has_field("evening"))  # removed from faculty
 		self.assertEqual(str(frappe.db.get_value("TT Time Slot", {"campus": self.campus, "slot_index": 1}, "start_time")), "8:30:00")
 
 		# second upload: a new name, an empty cell (kept) and one new room

@@ -10,7 +10,6 @@
   "cohort_id",
   "programme",
   "school",
-  "intake_year",
   "students",
   "disabled"
  ],
@@ -54,29 +53,23 @@
    "read_only": 1
   },
   {
-   "fieldname": "intake_year",
-   "fieldtype": "Int",
-   "idx": 5,
-   "label": "Intake year"
-  },
-  {
    "fieldname": "students",
    "fieldtype": "Int",
-   "idx": 6,
+   "idx": 5,
    "label": "Students"
   },
   {
    "default": "0",
    "fieldname": "disabled",
    "fieldtype": "Check",
-   "idx": 7,
+   "idx": 6,
    "in_standard_filter": 1,
    "label": "Disabled"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-18 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timetable Generator",
  "name": "TT Cohort",
