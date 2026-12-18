@@ -135,14 +135,24 @@ class MasterData(unittest.TestCase):
 	def test_delete_campus_needs_delete_permission(self):
 		from timetable_app.api import master_data
 
-		user = frappe.get_doc({"doctype": "User", "email": f"view-{frappe.generate_hash(length=6)}@example.com", "first_name": "View", "send_welcome_email": 0}).insert()
-		user.add_roles("Timetable Viewer")
-		frappe.set_user(user.name)
-		self.assertFalse(master_data.get_summary(self.campus)["can_delete_campus"])
-		with self.assertRaises(frappe.PermissionError):
-			master_data.delete_campus(self.campus)
-		frappe.set_user("Administrator")
-		self.assertTrue(frappe.db.exists("TT Campus", self.campus))
+		def as_role(role):
+			user = frappe.get_doc({"doctype": "User", "email": f"r-{frappe.generate_hash(length=6)}@example.com", "first_name": role, "send_welcome_email": 0}).insert()
+			user.add_roles(role, "Timetable Viewer")  # as Users & access gives them
+			frappe.set_user(user.name)
+
+		# only System Manager and Timetable Super Admin may delete a campus: the button is hidden and the call refused
+		# for everyone else, including a Timetable Admin on that campus
+		for role in ("Timetable Admin", "Timetable Approver", "Timetable Viewer", "PO_RW", "PC_RW"):
+			as_role(role)
+			self.assertFalse(master_data.get_summary(self.campus)["can_delete_campus"], role)
+			with self.assertRaises(frappe.PermissionError, msg=role):
+				master_data.delete_campus(self.campus)
+			frappe.set_user("Administrator")
+			self.assertTrue(frappe.db.exists("TT Campus", self.campus))
+		for role in ("Timetable Super Admin", "System Manager"):
+			as_role(role)
+			self.assertTrue(master_data.get_summary(self.campus)["can_delete_campus"], role)
+			frappe.set_user("Administrator")
 
 	# ------------------------------------------------------------------ Excel upload
 	def _file(self, sheets):

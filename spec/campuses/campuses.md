@@ -31,9 +31,11 @@ Opened from *New term* on the Campus page.
 Errors show under the field (no browser tooltips). Server errors show at the bottom of the form.
 
 ## Delete a campus
-- **Who:** anyone with **delete** permission on `TT Campus` (shipped for System Manager and Timetable
-  Manager; change it in Settings → Roles). `get_summary(campus)` returns `can_delete_campus`, which shows
-  the *Delete campus* button on the Campus page.
+- **Who:** anyone with **delete** permission on `TT Campus`. Shipped for **System Manager** and **Timetable
+  Super Admin** only; Timetable Admin, Approver, Viewer and the school roles cannot delete a campus. A System
+  Manager can change this on Users & access → Roles. `get_summary(campus)` returns `can_delete_campus`, which
+  shows the *Delete campus* button on the Campus page; everyone else does not see it, and the endpoint refuses
+  them too.
 - **Endpoint:** `timetable_app.api.master_data.delete_campus(campus)`, POST only. It checks read access to the
   campus and delete permission on it, then deletes its Master Data (cohorts, faculty, programmes, schools,
   rooms, slots, in that order), then the campus. Each record is deleted with normal permission checks.
