@@ -4,6 +4,10 @@
 - [Trial cycle checklist](testing/trial-cycle-checklist.md) — one full cycle on a staging site, step by step
   with expected results, to run before the app is used for real.
 
+## Access
+- [Roles](access/roles.md) — the app roles, who runs the programme office, and the retired Timetable
+  Manager role.
+
 ## Campuses
 - [Campuses and terms](campuses/campuses.md) — campus screens, the New term dialog, and deleting a campus.
 

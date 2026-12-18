@@ -67,7 +67,7 @@ class SchoolScope(unittest.TestCase):
 
 		self.assertIsNone(school_access())  # Administrator
 		self.assertEqual(school_access(self.user.name), {"view": [self.A, self.B], "edit": [self.A]})
-		self.user.add_roles("Timetable Manager")  # programme office edits every school
+		self.user.add_roles("Timetable Admin")  # programme office edits every school
 		self.assertIsNone(school_access(self.user.name))
 
 	def test_untagged_school_role_is_view_only(self):

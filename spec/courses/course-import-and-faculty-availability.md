@@ -34,7 +34,7 @@ The upload reads only Course_Plan and Categories, so uploading the template unch
 ## Who can do what
 - **Import:** create or write permission on `TT Section` (the button is hidden otherwise; the server checks too).
   Refused while the term is frozen, finalised, or generating. The school rule still applies per row.
-- **Mark busy slots:** write permission on `TT Faculty` (System Manager and Timetable Manager by default; school
+- **Mark busy slots:** write permission on `TT Faculty` (System Manager, Timetable Super Admin and Timetable Admin by default; school
   PO roles where Settings → Roles allows it, for faculty in their school). Maker-checker applies when the term
   has *Changes need verification* on.
 

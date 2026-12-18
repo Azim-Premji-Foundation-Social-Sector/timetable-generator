@@ -65,7 +65,7 @@ class AdminRoles(unittest.TestCase):
 
 		frappe.set_user(self.admin)
 		for bad in (
-			lambda: roles.save_person_access(self.person, roles=[{"role": "Timetable Manager"}], campuses=[self.a]),  # app role
+			lambda: roles.save_person_access(self.person, roles=[{"role": "Timetable Super Admin"}], campuses=[self.a]),  # app role
 			lambda: roles.save_person_access(self.person, roles=[{"role": "PC_RW", "schools": [self.school_b]}], campuses=[self.b]),
 			lambda: roles.save_person_access(self.person, roles=[{"role": "PC_RW"}], campuses=[]),  # all campuses
 			lambda: roles.save_person_access(self.elsewhere, roles=[], campuses=[self.a]),  # someone on another campus
@@ -107,7 +107,40 @@ class AdminRoles(unittest.TestCase):
 		frappe.set_user(self.admin)
 		s = get_session()
 		self.assertTrue(s["has_access"] and s["can_manage_access"])
+		self.assertTrue(s["is_manager"])  # programme office: plans, generate, review & adjust
 		self.assertFalse(s["can_manage_roles"])
+
+	def test_admins_are_the_programme_office(self):
+		"""Timetable Manager is retired: Super Admin runs plans on every campus, Admin on their own campuses."""
+		from timetable_app.api.common import check_plan, is_manager, require_manager
+
+		self.assertFalse(frappe.db.exists("Role", "Timetable Manager"))
+		plan_a = frappe.get_doc({"doctype": "TT Plan", "plan_name": f"_TT PA {self.a}", "campus": self.a}).insert().name
+		plan_b = frappe.get_doc({"doctype": "TT Plan", "plan_name": f"_TT PB {self.b}", "campus": self.b}).insert().name
+
+		frappe.set_user(self.admin)
+		require_manager()
+		self.assertTrue(frappe.has_permission("TT Plan", "create"))
+		check_plan(plan_a, "write")
+		with self.assertRaises(frappe.PermissionError):
+			check_plan(plan_b, "write")  # another campus
+		self.assertNotIn(plan_b, frappe.get_list("TT Plan", pluck="name"))
+		self.assertTrue(frappe.has_permission("TT Settings", "read"))
+		self.assertFalse(frappe.has_permission("TT Settings", "write"))  # app-wide, not campus-scoped
+
+		frappe.set_user(self.super)
+		require_manager()
+		check_plan(plan_a, "write")
+		check_plan(plan_b, "write")
+		self.assertTrue(frappe.has_permission("TT Settings", "write"))
+
+		frappe.set_user("Administrator")
+		approver = self._user("approver")
+		frappe.get_doc("User", approver).add_roles("Timetable Approver")
+		frappe.set_user(approver)
+		self.assertFalse(is_manager())
+		with self.assertRaises(frappe.PermissionError):
+			require_manager()
 
 
 if __name__ == "__main__":

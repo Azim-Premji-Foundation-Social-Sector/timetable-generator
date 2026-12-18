@@ -4,7 +4,7 @@ When a plan has "Changes need verification" on (switched on after the initial bu
   * Every add, change or delete of a course (TT Section), category, faculty member or meeting is applied at once
     and logged as a Pending TT Change, with the values before and after.
   * The other group of the same school verifies it: a PO's change needs a PC, a PC's change needs a PO.
-    Programme-office users (Timetable Manager) count as PO. Nobody verifies their own change.
+    Programme-office users (Timetable Super Admin / Admin) count as PO. Nobody verifies their own change.
   * Verified keeps the change. Rejected puts the record back as it was before the change.
   * Further edits to a record that already has a pending change are folded into that one change, so the checker
     always compares against the last verified state.

@@ -5,9 +5,10 @@ import frappe
 from timetable_app.school_scope import SCHOOL_ROLES
 
 ROLES = {
-	"Timetable Super Admin": "Manages schools, Master Data and people's school access on every campus.",
-	"Timetable Admin": "Manages schools, Master Data and people's school access on their campuses.",
-	"Timetable Manager": "Programme office: sets up data for every school, generates and adjusts timetables.",
+	"Timetable Super Admin": "Programme office on every campus: semester plans, generating and adjusting timetables, "
+	"schools, Master Data and people's school access.",
+	"Timetable Admin": "Programme office on their campuses: semester plans, generating and adjusting timetables, "
+	"schools, Master Data and people's school access.",
 	"Timetable Approver": "Reviews and approves timetable versions.",
 	"Timetable Viewer": "Can sign in and view terms and timetables, but not change them.",
 	# school roles: which schools each holder works on is tagged per person (TT Role School)
@@ -27,7 +28,7 @@ def after_install():
 	ensure_roles()
 	# the installing administrator can use the app straight away
 	if frappe.db.exists("User", "Administrator"):
-		frappe.get_doc("User", "Administrator").add_roles("Timetable Manager", "Timetable Approver")
+		frappe.get_doc("User", "Administrator").add_roles("Timetable Super Admin", "Timetable Approver")
 
 
 def after_migrate():

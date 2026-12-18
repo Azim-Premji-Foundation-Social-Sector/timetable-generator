@@ -46,13 +46,18 @@ def course_plan_faculty(plan: str) -> set[str]:
 
 
 def is_manager() -> bool:
-	roles = set(frappe.get_roles())
-	return bool(roles & {"Timetable Manager", "System Manager"})
+	"""Programme office: sets up plans, generates and adjusts timetables. A Timetable Admin does this on their campuses
+	only; callers pair this with check_plan / check_version, which apply the campus limit."""
+	from timetable_app.school_scope import PROGRAMME_OFFICE_ROLES
+
+	return bool(set(frappe.get_roles()) & PROGRAMME_OFFICE_ROLES)
 
 
 def require_manager():
 	if not is_manager():
-		frappe.throw(_("Only the programme office (Timetable Manager) can do this."), frappe.PermissionError)
+		frappe.throw(
+			_("Only the programme office (Timetable Super Admin or Timetable Admin) can do this."), frappe.PermissionError
+		)
 
 
 def loads(value, default=None):

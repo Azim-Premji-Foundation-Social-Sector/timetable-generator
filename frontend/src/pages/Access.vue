@@ -22,7 +22,7 @@
     <template v-else>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="People with access" :value="people.data.length" icon="lucide-users" :to="{ query: { tab: 'people' } }" />
-        <StatCard label="Programme office" :value="count((p) => p.roles.some((r) => !r.school_role && kindOf(r.role) === 'app' && r.role !== roles.data.view_role))" hint="Managers and approvers" icon="lucide-shield" />
+        <StatCard label="Programme office" :value="count((p) => p.roles.some((r) => !r.school_role && kindOf(r.role) === 'app' && r.role !== roles.data.view_role))" hint="Admins and approvers" icon="lucide-shield" />
         <StatCard label="School roles" :value="count((p) => p.roles.some((r) => r.school_role))" hint="PO and PC staff" icon="lucide-school" />
         <StatCard label="Needs a school" :value="attention" :tone="attention ? 'amber' : 'gray'" :hint="attention ? 'Can view only until a school is set' : 'Everyone is set up'"
           icon="lucide-triangle-alert" :to="{ query: { tab: 'people', status: 'attention' } }" />

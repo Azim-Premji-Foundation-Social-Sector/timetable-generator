@@ -4,7 +4,7 @@ Who is limited: a person holding a school role (PO_RO / PO_RW / PC_RO / PC_RW) a
 person is tagged, per school role, with the schools they work on (TT Role School, set in Settings > Roles &
 Permissions > Users). They may create, change or delete a school-tagged record only when it belongs to a school
 tagged to one of their _RW roles. A school-role holder with no school tagged can view but not change.
-Programme-office users (Timetable Manager, System Manager) and people without school roles are not
+Programme-office users (Timetable Super Admin, Timetable Admin, System Manager) and people without school roles are not
 limited; for them, and for shared records (rooms, terms, plan settings, versions, master rooms and slots) the role
 permission table alone decides.
 
@@ -28,7 +28,9 @@ from frappe import _
 from timetable_app.engine.scenario_builder import split_list
 
 # Hardcoded on purpose: the programme office edits every school; this boundary is what the permission table cannot express.
-UNSCOPED_ROLES = {"Timetable Manager", "System Manager", "Timetable Super Admin", "Timetable Admin"}
+# A Timetable Admin is limited to their campuses by a TT Campus User Permission (permissions.py), not by school.
+PROGRAMME_OFFICE_ROLES = {"System Manager", "Timetable Super Admin", "Timetable Admin"}
+UNSCOPED_ROLES = PROGRAMME_OFFICE_ROLES
 GROUPS = (("PO", "Programme Office"), ("PC", "Programme Coordinator"))
 ACCESS = (("RO", "Read-only"), ("RW", "Read-write"))
 # the four school roles: {role: (group, group label, access label)}; which schools comes from TT Role School

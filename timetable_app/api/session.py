@@ -18,7 +18,7 @@ from timetable_app.school_scope import school_access
 from timetable_app.timetable_generator.doctype.tt_settings.tt_settings import get_appearance
 from timetable_app.timetable_generator.utils import plan_week
 
-APP_ROLES = {"Timetable Super Admin", "Timetable Admin", "Timetable Manager", "Timetable Approver", "Timetable Viewer", "System Manager"}
+APP_ROLES = {"Timetable Super Admin", "Timetable Admin", "Timetable Approver", "Timetable Viewer", "System Manager"}
 WRITE_DOCTYPES = ("TT Section", "TT Faculty", "TT Room", "TT Category", "TT Meeting", "TT Term", "TT Programme", "TT Plan",
                   "TT Programme Master", "TT Cohort", "TT Faculty Master", "TT Room Master", "TT Time Slot", "TT School", "TT Campus",
                   "TT Holiday", "TT Room Booking")

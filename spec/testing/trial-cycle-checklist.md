@@ -23,7 +23,7 @@ the campus set. Use test email addresses you can read.
 
 | Who | Roles | Campus |
 |---|---|---|
-| Programme Office lead | Timetable Manager | (all campuses) |
+| Programme Office lead | Timetable Super Admin | (all campuses) |
 | Approver | Timetable Approver | (all campuses) |
 | SOE PO | SOE_PO_RW | your campus |
 | SOE PC | SOE_PC_RW | your campus |
