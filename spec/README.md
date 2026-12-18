@@ -16,6 +16,7 @@
 
 ## Semester plan
 - [Terms and Programmes](plan/terms-and-programmes.md) — their own pages in the plan menu.
+- [Semester calendar](plan/semester-calendar.md) — hidden from the menu; holidays, bookings, contact hours.
 
 ## Campuses
 - [Campuses and terms](campuses/campuses.md) — campus screens, the New term dialog, and deleting a campus.
