@@ -8,7 +8,7 @@ from timetable_app.timetable_generator.utils import clean, ensure_same_campus, e
 
 class TTFacultyMaster(Document):
 	def validate(self):
-		clean(self, "faculty_id", "faculty_name", "department")
+		clean(self, "faculty_id", "faculty_name")
 		self.faculty_id = (self.faculty_id or "").lower()
 		self.faculty_name = self.faculty_name or self.faculty_id
 		ensure_same_campus(self, "school", "TT School")

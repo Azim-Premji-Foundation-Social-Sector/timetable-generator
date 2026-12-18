@@ -9,8 +9,7 @@
         <p>Holidays, one-off room bookings, how many teaching days each weekday gets, and the contact hours each course adds up to.</p>
       </div>
       <div v-if="canEdit" class="tt-actions">
-        <button type="button" class="tt-btn" @click="editHoliday(null)"><span class="lucide-calendar-x size-[18px]" aria-hidden="true" /> Add holiday</button>
-        <button type="button" class="tt-btn primary" @click="editBooking(null)"><span class="lucide-door-open size-[18px]" aria-hidden="true" /> Book a room</button>
+        <button type="button" class="tt-btn primary" @click="editHoliday(null)"><span class="lucide-calendar-x size-[18px]" aria-hidden="true" /> Add holiday</button>
       </div>
     </div>
 

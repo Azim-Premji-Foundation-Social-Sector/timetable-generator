@@ -50,7 +50,8 @@ class RolesAndPermissions(unittest.TestCase):
 
 		data = roles.get_roles()
 		listed = {r["role"]: r for r in data["roles"]}
-		self.assertTrue(listed["Timetable Manager"]["locked"])
+		self.assertTrue(listed["Timetable Super Admin"]["locked"])
+		self.assertNotIn("Timetable Manager", listed)  # retired: Super Admin / Admin are the programme office
 		self.assertEqual(listed["PC_RW"]["kind"], "school")
 		self.assertTrue(listed["PC_RW"]["locked"])
 		self.assertEqual(listed["PC_RW"]["description"], "Programme Coordinator · Read-write: can change records of their schools")
@@ -80,7 +81,7 @@ class RolesAndPermissions(unittest.TestCase):
 		self.assertEqual(self.rights("Timetable Viewer")["rights"]["read"], 1)  # shipped in the DocType
 		roles.set_permission("Timetable Viewer", "TT Room", "read", 0)
 		self.assertEqual(self.rights("Timetable Viewer")["rights"]["read"], 0)
-		self.assertEqual(self.rights("Timetable Manager")["rights"]["write"], 1)  # other roles keep theirs
+		self.assertEqual(self.rights("Timetable Super Admin")["rights"]["write"], 1)  # other roles keep theirs
 		roles.reset_doctype("TT Room")
 		r = self.rights("Timetable Viewer")
 		self.assertEqual((r["rights"]["read"], r["customised"]), (1, False))
@@ -223,7 +224,7 @@ class RolesAndPermissions(unittest.TestCase):
 		from timetable_app.api import roles
 
 		manager = frappe.get_doc("User", self._user(f"m{self.code.lower()}@example.com"))
-		manager.add_roles("Timetable Manager")
+		manager.add_roles("Timetable Approver")  # an app role, but not an admin one
 		frappe.set_user(manager.name)
 		for call in (roles.get_roles, lambda: roles.set_permission("Timetable Viewer", "TT Room", "read", 0),
 					 lambda: roles.create_role("X"), lambda: roles.reset_doctype("TT Room"), lambda: roles.search_users("a"),

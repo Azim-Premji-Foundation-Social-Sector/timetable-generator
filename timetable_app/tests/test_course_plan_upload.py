@@ -47,7 +47,7 @@ class CoursePlanUpload(unittest.TestCase):
 			school[code] = frappe.get_doc({"doctype": "TT School", "campus": self.campus, "school_code": code, "school_name": code}).insert().name
 		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "program_id": "PA", "program_name": "Programme A", "school": school["ZA"]}).insert()
 		frappe.get_doc({"doctype": "TT Room Master", "campus": self.campus, "room_id": "R1", "room_name": "Room 1", "room_type": "CLASSROOM", "capacity": 40}).insert()
-		frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "ann.lee@example.edu", "faculty_name": "Dr Ann Lee", "evening": 1}).insert()
+		frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "ann.lee@example.edu", "faculty_name": "Dr Ann Lee"}).insert()
 		self.plan = frappe.get_doc({"doctype": "TT Plan", "plan_name": f"_TT Plan {h}", "campus": self.campus}).insert().name
 
 	def tearDown(self):
@@ -123,7 +123,7 @@ class CoursePlanUpload(unittest.TestCase):
 		self.assertEqual(frappe.db.get_value("TT Programme", {"plan": self.plan, "program_id": "PA"}, ["program_name", "school"]), ("Programme A", "ZA"))
 		self.assertTrue(frappe.db.exists("TT Room", {"plan": self.plan, "room_id": "R1", "capacity": 40}))
 		fac = frappe.db.get_value("TT Faculty", {"plan": self.plan, "faculty_id": "ann.lee@example.edu"}, ["faculty_name", "evening"])
-		self.assertEqual(tuple(fac), ("Dr Ann Lee", 1))
+		self.assertEqual(tuple(fac), ("Dr Ann Lee", 0))  # name from Master Data; evening is set per plan
 
 	def test_second_upload_appends_and_updates_without_deleting(self):
 		self._upload(_book([_sec("C1", required_room_capacity=30), _sec("C2")], [{"Name": "Core", "ID": "CORE", "choice_type": "NONE"}]))

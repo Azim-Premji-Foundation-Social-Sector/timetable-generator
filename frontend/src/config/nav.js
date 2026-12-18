@@ -12,7 +12,10 @@ export const NAV = [
     items: [
       { label: 'Master Data', icon: 'lucide-database', route: 'MasterData', app: true },
       { label: 'Semester plan setup', icon: 'lucide-calendar', route: 'PlanSetup' },
-      { label: 'Semester calendar', icon: 'lucide-clock', route: 'Calendar' },
+      { label: 'Terms', icon: 'lucide-calendar-range', route: 'Terms' },
+      { label: 'Programmes', icon: 'lucide-graduation-cap', route: 'Programmes' },
+      // hidden from the menu for now; the page still opens by URL (/plans/<plan>/calendar)
+      { label: 'Semester calendar', icon: 'lucide-clock', route: 'Calendar', hidden: true },
       { label: 'Course Plan', icon: 'lucide-book-open', route: 'Sections', badge: 'sections' },
       { label: 'Meeting Slots', icon: 'lucide-users', route: 'Meetings' },
       { label: 'Faculty availability', icon: 'lucide-user-round', route: 'Faculty', badge: 'faculty' },

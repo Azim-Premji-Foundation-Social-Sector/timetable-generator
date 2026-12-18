@@ -62,7 +62,8 @@ bench --site <site> install-app timetable_app   # or migrate if already installe
 bench build --app timetable_app
 ```
 
-Roles: **Timetable Manager** (programme office), **Timetable Approver**, **Timetable Viewer**.
+Roles: **Timetable Super Admin** / **Timetable Admin** (programme office: every campus / their campuses),
+**Timetable Approver**, **Timetable Viewer**, and the school roles. See [spec/access/roles.md](spec/access/roles.md).
 Generation runs on the `long` queue, so a worker must be running (`bench start` runs one).
 
 ## Development

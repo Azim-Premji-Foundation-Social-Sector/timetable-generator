@@ -4,7 +4,7 @@
   </PageHead>
   <div v-if="!doc" class="flex justify-center py-20"><Spinner class="size-6" /></div>
   <div v-else class="tt-page tt-narrow space-y-8">
-    <PageIntro title="Semester plan setup" icon="lucide-calendar-cog" description="Semester dates, the weekly slot structure, terms and programmes." />
+    <PageIntro title="Semester plan setup" icon="lucide-calendar-cog" description="Semester dates and the weekly slot structure. Terms and Programmes have their own pages in the menu." />
     <section class="space-y-4">
       <h2 class="font-medium text-ink-gray-8">Semester plan</h2>
       <div class="grid gap-4 sm:grid-cols-3">
@@ -89,45 +89,16 @@
       <Alert v-if="weekChanged" theme="amber" title="The week structure will change"
         description="Saved slot choices (allowed slots, meeting slots, availability) follow their day and slot; values on removed days or slots are dropped. Semester plans that already have timetable versions cannot change their week; copy the semester plan instead." />
     </section>
-
-    <section class="space-y-3">
-      <div class="flex items-center">
-        <div>
-          <h2 class="font-medium text-ink-gray-8">Terms</h2>
-          <p class="text-sm text-ink-gray-5">Parts of the semester with their own dates (e.g. MA Development has two). Courses in terms whose dates don’t overlap may share rooms, slots and faculty.</p>
-        </div>
-        <Button v-if="canEdit" class="ml-auto" icon-left="lucide-plus" label="Add term" @click="openTerm(null)" />
-      </div>
-      <DataTable :columns="termCols" :rows="terms.data || []" :loading="terms.list.loading" :search-keys="['term_id']" max-height="24rem" @row-click="openTerm" />
-    </section>
-
-    <section class="space-y-3">
-      <div class="flex items-center">
-        <h2 class="font-medium text-ink-gray-8">Programmes</h2>
-        <Button v-if="canEdit" class="ml-auto" icon-left="lucide-plus" label="Add programme" @click="openProg(null)" />
-      </div>
-      <DataTable :columns="progCols" :rows="progs.data || []" :loading="progs.list.loading" :search-keys="['program_id', 'program_name']" max-height="24rem" @row-click="openProg" />
-    </section>
   </div>
-
-  <RecordDialog v-model:open="termOpen" doctype="TT Term" label="term" :plan="plan.name" :record="term" size="lg" :wide="false" :readonly="!canEdit"
-    :fields="[{ fieldname: 'term_id', label: 'Term ID', reqd: true, setOnly: true }, { fieldname: 'start_date', label: 'Start date', type: 'date', reqd: true }, { fieldname: 'end_date', label: 'End date', type: 'date', reqd: true }]"
-    @saved="reloadAll" @deleted="reloadAll" />
-  <RecordDialog v-model:open="progOpen" doctype="TT Programme" label="programme" :plan="plan.name" :record="prog" size="lg" :wide="false" :readonly="!canEdit"
-    :fields="[{ fieldname: 'program_id', label: 'Programme ID', reqd: true, setOnly: true }, { fieldname: 'program_name', label: 'Name' }, { fieldname: 'school', label: 'School' }]"
-    @saved="reloadAll" @deleted="reloadAll" />
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { Alert, Button, Checkbox, Select, Spinner, TextInput, call, createResource, toast } from 'frappe-ui'
-import DataTable from '@/components/DataTable.vue'
 import PageHead from '@/components/PageHead.vue'
 import PageIntro from '@/components/PageIntro.vue'
-import RecordDialog from '@/components/RecordDialog.vue'
 import { useEditing } from '@/composables/useEditing'
 import { usePlan } from '@/composables/usePlan'
-import { useRecords } from '@/composables/useRecords'
 import { api } from '@/utils/api'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -157,10 +128,6 @@ function useMasterSlots() {
   slotsFromMaster.value = true
   toast.info('Time slots filled from Master Data. Review them, then Save.')
 }
-const terms = useRecords('TT Term', ['term_id', 'start_date', 'end_date'], 'start_date asc')
-const progs = useRecords('TT Programme', ['program_id', 'program_name', 'school'], 'program_id asc')
-const termCols = [{ key: 'term_id', label: 'Term ID' }, { key: 'start_date', label: 'Start date' }, { key: 'end_date', label: 'End date' }]
-const progCols = [{ key: 'program_id', label: 'ID', width: '10rem' }, { key: 'program_name', label: 'Name' }, { key: 'school', label: 'School' }]
 
 const days = ref([])
 const regularDays = ref([])
@@ -226,14 +193,5 @@ async function save() {
   } finally {
     saving.value = false
   }
-}
-
-const termOpen = ref(false), term = ref(null), progOpen = ref(false), prog = ref(null)
-const openTerm = (r) => ((term.value = r), (termOpen.value = true))
-const openProg = (r) => ((prog.value = r), (progOpen.value = true))
-function reloadAll() {
-  terms.reload()
-  progs.reload()
-  plan.reload()
 }
 </script>

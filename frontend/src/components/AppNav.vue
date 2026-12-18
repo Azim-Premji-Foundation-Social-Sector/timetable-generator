@@ -48,8 +48,9 @@ const collapsed = computed({ get: () => !props.drawer && stored.value, set: (v) 
 const plan = useOptionalPlan() // null on the plans list and Master Data
 const route = useRoute()
 
-// adminOnly items (Users & access) only for people who can manage access; the server checks again
-const groups = computed(() => (plan ? NAV : HOME_NAV).map((g) => ({ ...g, items: g.items.filter((i) => !i.adminOnly || session.can_manage_access) })))
+// adminOnly items (Users & access) only for people who can manage access; the server checks again.
+// hidden items keep their route (and page title) but are left out of the menu.
+const groups = computed(() => (plan ? NAV : HOME_NAV).map((g) => ({ ...g, items: g.items.filter((i) => !i.hidden && (!i.adminOnly || session.can_manage_access)) })))
 const ov = computed(() => plan?.overview.data)
 
 function to(item) {

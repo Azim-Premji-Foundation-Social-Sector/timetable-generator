@@ -19,7 +19,7 @@ from timetable_app.school_scope import SCHOOL_ROLES
 MODULE = "Timetable Generator"
 VIEW_ROLE = "Timetable Viewer"
 ADMIN_ROLE, SUPER_ADMIN_ROLE = "Timetable Admin", "Timetable Super Admin"
-APP_ROLES = ["Timetable Super Admin", "Timetable Admin", "Timetable Manager", "Timetable Approver", "Timetable Viewer"]  # shipped with the app: cannot be removed here
+APP_ROLES = ["Timetable Super Admin", "Timetable Admin", "Timetable Approver", "Timetable Viewer"]  # shipped with the app: cannot be removed here
 NOT_LISTED = {"TT Role School"}  # who-works-on-which-school records: managed on the Users tab, not given to roles
 HIDDEN_ROLES = {"System Manager", "Administrator", "Guest", "All", "Desk User"}  # never edited from this screen
 PTYPES = ["read", "write", "create", "delete", "submit", "cancel", "amend"]

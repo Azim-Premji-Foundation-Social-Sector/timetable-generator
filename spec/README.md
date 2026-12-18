@@ -4,6 +4,20 @@
 - [Trial cycle checklist](testing/trial-cycle-checklist.md) — one full cycle on a staging site, step by step
   with expected results, to run before the app is used for real.
 
+## Access
+- [Roles](access/roles.md) — the app roles, who runs the programme office, and the retired Timetable
+  Manager role.
+
+## Master Data
+- [Cohorts](master-data/cohorts.md) — cohort fields and the Cohorts upload sheet.
+- [Upload Excel](master-data/upload.md) — which Master Data lists offer the workbook upload.
+- [Faculty](master-data/faculty.md) — faculty fields in Master Data and where the evening flag is set.
+- [Classrooms & labs](master-data/rooms.md) — room types (Classroom or Lab) and where rooms are kept.
+
+## Semester plan
+- [Terms and Programmes](plan/terms-and-programmes.md) — their own pages in the plan menu.
+- [Semester calendar](plan/semester-calendar.md) — hidden from the menu; holidays, bookings, contact hours.
+
 ## Campuses
 - [Campuses and terms](campuses/campuses.md) — campus screens, the New term dialog, and deleting a campus.
 

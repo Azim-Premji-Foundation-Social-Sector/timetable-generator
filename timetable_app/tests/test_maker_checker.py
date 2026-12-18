@@ -36,7 +36,7 @@ class MakerChecker(unittest.TestCase):
 		self.po = self._user("po", "PO_RW")
 		self.po2 = self._user("po2", "PO_RW")
 		self.pc = self._user("pc", "PC_RW")
-		self.office = self._user("office", "Timetable Manager")  # programme office
+		self.office = self._user("office", "Timetable Super Admin")  # programme office
 
 	def tearDown(self):
 		frappe.set_user("Administrator")

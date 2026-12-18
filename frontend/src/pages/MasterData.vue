@@ -14,7 +14,7 @@
           <span class="lucide-map-pin-plus size-[18px]" aria-hidden="true" /> New campus
         </button>
         <Select v-if="navCollapsed" v-model="listModel" class="min-w-[200px]" :options="listOptions" aria-label="List" />
-        <button v-if="canCopy" type="button" class="tt-btn" @click="uploadOpen = true">
+        <button v-if="canCopy && defs[active].upload !== false" type="button" class="tt-btn" @click="uploadOpen = true">
           <span class="lucide-file-spreadsheet size-[18px]" aria-hidden="true" /> Upload Excel
         </button>
         <button v-if="canCopy" type="button" class="tt-btn" @click="copyOpen = true">
