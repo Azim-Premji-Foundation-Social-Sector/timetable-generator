@@ -11,10 +11,11 @@ export const MASTER_GROUPS = [
   { group: 'Time', icon: 'lucide-clock', lists: ['slots'] },
 ]
 
+// `upload: false` hides Upload Excel while that list is open; these lists are kept by hand.
 export function masterLists(look, opts) {
   return {
     schools: {
-      label: 'Schools', single: 'school', icon: 'lucide-landmark', doctype: 'TT School', order: 'school_code asc',
+      label: 'Schools', single: 'school', upload: false, icon: 'lucide-landmark', doctype: 'TT School', order: 'school_code asc',
       intro: 'Schools own programmes, cohorts and faculty. People are tagged with their schools in Settings → Roles & Permissions.',
       fields: ['school_code', 'school_name', 'disabled'],
       search: ['school_code', 'school_name'],
@@ -30,7 +31,7 @@ export function masterLists(look, opts) {
       ],
     },
     programmes: {
-      label: 'Programmes', single: 'programme', icon: 'lucide-book-marked', doctype: 'TT Programme Master', order: 'program_id asc',
+      label: 'Programmes', single: 'programme', upload: false, icon: 'lucide-book-marked', doctype: 'TT Programme Master', order: 'program_id asc',
       intro: 'Programmes offered on this campus and the school each belongs to.',
       fields: ['program_id', 'program_name', 'school', 'level', 'disabled'],
       search: ['program_id', 'program_name'],
@@ -113,7 +114,7 @@ export function masterLists(look, opts) {
       ],
     },
     slots: {
-      label: 'Slots', single: 'slot', icon: 'lucide-clock-4', doctype: 'TT Time Slot', order: 'slot_index asc',
+      label: 'Slots', single: 'slot', upload: false, icon: 'lucide-clock-4', doctype: 'TT Time Slot', order: 'slot_index asc',
       intro: 'The campus day. New cycles start from these slots. Slot 0 is the first slot of the day.',
       fields: ['slot_index', 'label', 'start_time', 'end_time', 'regular'],
       search: ['label'],
