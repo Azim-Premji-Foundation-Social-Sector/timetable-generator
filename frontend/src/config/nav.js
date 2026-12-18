@@ -12,6 +12,8 @@ export const NAV = [
     items: [
       { label: 'Master Data', icon: 'lucide-database', route: 'MasterData', app: true },
       { label: 'Semester plan setup', icon: 'lucide-calendar', route: 'PlanSetup' },
+      { label: 'Terms', icon: 'lucide-calendar-range', route: 'Terms' },
+      { label: 'Programmes', icon: 'lucide-graduation-cap', route: 'Programmes' },
       { label: 'Semester calendar', icon: 'lucide-clock', route: 'Calendar' },
       { label: 'Course Plan', icon: 'lucide-book-open', route: 'Sections', badge: 'sections' },
       { label: 'Meeting Slots', icon: 'lucide-users', route: 'Meetings' },

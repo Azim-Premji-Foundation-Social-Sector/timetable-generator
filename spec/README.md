@@ -14,6 +14,9 @@
 - [Faculty](master-data/faculty.md) — faculty fields in Master Data and where the evening flag is set.
 - [Classrooms & labs](master-data/rooms.md) — room types (Classroom or Lab) and where rooms are kept.
 
+## Semester plan
+- [Terms and Programmes](plan/terms-and-programmes.md) — their own pages in the plan menu.
+
 ## Campuses
 - [Campuses and terms](campuses/campuses.md) — campus screens, the New term dialog, and deleting a campus.
 

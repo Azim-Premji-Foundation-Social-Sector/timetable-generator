@@ -150,7 +150,7 @@ def _nav_badges(plan: str, active_version: str | None, versions: list) -> dict:
 
 
 ISSUE_ROUTES = {"Sections": "Sections", "Faculty": "Faculty", "Rooms": "Rooms", "Categories": "Categories",
-				"Meeting Slots": "Meetings", "Programs": "PlanSetup", "Terms": "PlanSetup"}  # fmt: skip
+				"Meeting Slots": "Meetings", "Programs": "Programmes", "Terms": "Terms"}  # fmt: skip
 ACTIVITY_DOCTYPES = {"TT Section": "Course", "TT Faculty": "Faculty", "TT Room": "Room", "TT Meeting": "Meeting", "TT Version": "Version"}
 
 
