@@ -15,6 +15,7 @@
 - [Classrooms & labs](master-data/rooms.md) — room types (Classroom or Lab) and where rooms are kept.
 
 ## Semester plan
+- [Semester plan setup](plan/semester-plan-setup.md) — dates, week structure and the whole-week slot numbers.
 - [Terms and Programmes](plan/terms-and-programmes.md) — their own pages in the plan menu.
 - [Semester calendar](plan/semester-calendar.md) — hidden from the menu; holidays, bookings, contact hours.
 

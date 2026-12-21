@@ -18,18 +18,13 @@
         </div>
         <TextInput v-model="doc.start_date" type="date" label="Semester starts" :disabled="!canEdit" />
         <TextInput v-model="doc.end_date" type="date" label="Semester ends" :disabled="!canEdit" />
-        <TextInput v-model="doc.lunch_slots" label="Slots blocked every day" placeholder="e.g. 3" :description="`Consecutive slot numbers (0–${Math.max(0, (doc.slots?.length || 1) - 1)}) no class may use, e.g. a lunch slot.`" :disabled="!canEdit" />
+        <!-- "Slots blocked every day" is not used any more (APU feedback): shown only on an older plan that still has a value, so it can be cleared -->
+        <TextInput v-if="hadLunchSlots" v-model="doc.lunch_slots" label="Slots blocked every day" placeholder="e.g. 3" :description="`Consecutive slot numbers (0–${Math.max(0, (doc.slots?.length || 1) - 1)}) no class may use, e.g. a lunch slot.`" :disabled="!canEdit" />
       </div>
     </section>
 
     <section class="space-y-4">
-      <div>
-        <h2 class="font-medium text-ink-gray-8">Week structure</h2>
-        <p class="text-sm text-ink-gray-5">
-          The days and time slots of this plan's timetable. <b>Regular</b> days and slots are where sessions go by default;
-          other slots (e.g. early morning, evening, Saturday) are used only by sections or categories that allow them.
-        </p>
-      </div>
+      <h2 class="font-medium text-ink-gray-8">Week structure</h2>
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
           <div class="mb-1.5 text-xs text-ink-gray-5">Teaching days</div>
@@ -53,10 +48,7 @@
         <span class="flex-1">This semester plan's time slots differ from the {{ campusSlots.data.campus }} Time Slots in Master Data ({{ campusSlots.data.slots.length }} slots).</span>
         <button v-if="canEdit" type="button" class="tt-btn sm" @click="useMasterSlots">Use Master Data slots</button>
       </p>
-      <p v-else-if="campusSlots.data?.same" class="flex items-center gap-1.5 text-[13px] text-[var(--tt-muted)]">
-        <span class="lucide-database size-3.5" aria-hidden="true" /> Time slots match the {{ campusSlots.data.campus }} Time Slots in Master Data.
-      </p>
-      <p v-else-if="campusSlots.data && !campusSlots.data.slots.length && campusSlots.data.campus" class="text-[13px] text-[var(--tt-muted)]">
+      <p v-else-if="campusSlots.data && !campusSlots.data.same && !campusSlots.data.slots.length && campusSlots.data.campus" class="text-[13px] text-[var(--tt-muted)]">
         {{ campusSlots.data.campus }} has no Time Slots in Master Data yet; new plans use the built-in day until it does.
       </p>
       <div class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-base">
@@ -86,15 +78,44 @@
           <span class="text-xs text-ink-gray-5">{{ days.length }} days × {{ doc.slots.length }} slots = {{ days.length * doc.slots.length }} slots a week (up to 12 per day)</span>
         </div>
       </div>
-      <Alert v-if="weekChanged" theme="amber" title="The week structure will change"
-        description="Saved slot choices (allowed slots, meeting slots, availability) follow their day and slot; values on removed days or slots are dropped. Semester plans that already have timetable versions cannot change their week; copy the semester plan instead." />
+      <!-- the day's slots repeated on every teaching day, with the slot number each one gets (day × slots a day + slot) -->
+      <div v-if="days.length && doc.slots.length" class="space-y-2">
+        <div class="flex flex-wrap items-baseline gap-x-3">
+          <h3 class="text-sm font-medium text-ink-gray-8">Whole week with slot numbers</h3>
+          <span class="text-xs text-ink-gray-5">The slots above repeat on every teaching day. Use these numbers for allowed slots and meeting slots.</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-base">
+          <table class="w-full text-sm" aria-label="Slot numbers for the whole week">
+            <thead class="bg-surface-gray-1 text-ink-gray-6">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium">Slot</th>
+                <th v-for="d in days" :key="d" class="px-2 py-2 text-center font-medium" :class="regularDays.includes(d) ? '' : 'text-ink-gray-4'">{{ d }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(s, i) in doc.slots" :key="s.name || s._key" class="border-t border-outline-gray-1">
+                <td class="whitespace-nowrap px-3 py-1.5">
+                  <div class="text-ink-gray-8">{{ s.label || `Slot ${i}` }}</div>
+                  <div v-if="s.start_time || s.end_time" class="text-xs tabular-nums text-ink-gray-5">{{ s.start_time || '…' }}–{{ s.end_time || '…' }}</div>
+                </td>
+                <td v-for="(d, di) in days" :key="d" class="px-2 py-1.5 text-center">
+                  <span class="inline-block min-w-9 rounded-md px-2 py-0.5 tabular-nums"
+                    :class="regularDays.includes(d) && s.regular ? 'bg-[var(--tt-accent-soft)] font-medium text-[var(--tt-accent)]' : 'text-ink-gray-5'"
+                    :title="`${d} · ${s.label || `Slot ${i}`}: slot ${di * doc.slots.length + i}${regularDays.includes(d) && s.regular ? ' (regular)' : ''}`">{{ di * doc.slots.length + i }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-ink-gray-5"><span class="inline-block size-2.5 rounded-sm bg-[var(--tt-accent-soft)] align-middle" aria-hidden="true" /> Regular slot on a regular day</p>
+      </div>
     </section>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Alert, Button, Checkbox, Select, Spinner, TextInput, call, createResource, toast } from 'frappe-ui'
+import { Button, Checkbox, Select, Spinner, TextInput, call, createResource, toast } from 'frappe-ui'
 import PageHead from '@/components/PageHead.vue'
 import PageIntro from '@/components/PageIntro.vue'
 import { useEditing } from '@/composables/useEditing'
@@ -131,9 +152,7 @@ function useMasterSlots() {
 
 const days = ref([])
 const regularDays = ref([])
-const original = ref('')
-const weekSignature = () => JSON.stringify([days.value, (doc.value?.slots || []).map((s) => s.name || s._key)])
-const weekChanged = computed(() => !!doc.value && original.value !== weekSignature())
+const hadLunchSlots = ref(false)
 let keySeq = 0
 // '6:30:00' -> '06:30' (what <input type="time"> and the server expect)
 function toHHMM(t) {
@@ -146,9 +165,9 @@ async function load() {
   const d = await call('frappe.client.get', { doctype: 'TT Plan', name: plan.name })
   d.slots = (d.slots || []).map((s) => ({ ...s, regular: !!s.regular, start_time: toHHMM(s.start_time), end_time: toHHMM(s.end_time) }))
   doc.value = d
+  hadLunchSlots.value = !!d.lunch_slots
   days.value = (d.teaching_days || 'Mon,Tue,Wed,Thu,Fri,Sat').split(',').filter(Boolean)
   regularDays.value = (d.regular_days || 'Mon,Tue,Wed,Thu,Fri').split(',').filter(Boolean)
-  original.value = weekSignature()
 }
 load()
 
