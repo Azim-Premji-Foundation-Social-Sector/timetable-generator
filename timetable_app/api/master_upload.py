@@ -188,6 +188,9 @@ def _check(campus: str, sheets: dict, specs: list[dict] | None = None) -> dict:
 				except ValueError as e:
 					problems.append(f"{aliases[0]}: {e}")
 					bad.add(field)
+			if key == "rooms" and "lab_layouts" not in values and str(values.get("room_type") or "").upper() == "LAB":
+				# an older sheet with one layout column: a lab's layout is its lab layout (a lab keeps only that one)
+				values["lab_layouts"] = values.get("layouts") or ""
 			code = values.get(code_field)
 			if key in ("schools", "programmes", "cohorts") and code:
 				code = values[code_field] = str(code).upper()

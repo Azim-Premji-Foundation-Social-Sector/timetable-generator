@@ -130,6 +130,27 @@ class SchoolScope(unittest.TestCase):
 			frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "MB"}).insert(ignore_permissions=True)
 		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "MB", "school": self.school[self.B]}).insert(ignore_permissions=True)
 
+	def test_school_from_meeting_id(self):
+		for code in (self.A, self.B):
+			frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": f"M{code}", "school": self.school[code]}).insert()
+		# added by the programme office: the school of the faculty member's (first) Meeting ID
+		fac = frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "ann@example.com",
+							  "meeting_ids": f"M{self.B}, M{self.A}"}).insert()  # fmt: skip
+		self.assertEqual(fac.school, self.school[self.B])
+		ann = fac.name
+		self.assertEqual(self._ins("TT Programme", meeting_id=f"M{self.A}") and frappe.db.get_value("TT Programme", {"plan": self.plan, "meeting_id": f"M{self.A}"}, "school"), self.A)
+		# a school user who edits both schools: a Meeting ID decides, preferring a school they edit; none: choose
+		self._tag("PC_RW", self.B)
+		frappe.db.delete("TT Role School", {"user": self.user.name, "role": "PO_PC_RO"})
+		self.as_user()
+		fac = frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "bob@example.com",
+							  "meeting_ids": f"M{self.A}"}).insert(ignore_permissions=True)  # fmt: skip
+		self.assertEqual(fac.school, self.school[self.A])
+		with self.assertRaisesRegex(frappe.ValidationError, "Meeting ID of your school"):
+			frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "cy@example.com"}).insert(ignore_permissions=True)
+		# and edits what the programme office added
+		frappe.get_doc("TT Faculty Master", ann).update({"faculty_name": "Bob"}).save(ignore_permissions=True)
+
 	def test_read_only_school_role_cannot_change(self):
 		frappe.get_doc("User", self.user.name).remove_roles("PC_RW")
 		self._tag("PO_PC_RO", self.A)

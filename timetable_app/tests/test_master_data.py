@@ -191,7 +191,9 @@ class MasterData(unittest.TestCase):
 		self.assertEqual(cohort.school, school)
 		self.assertFalse(frappe.get_meta("TT Cohort").has_field("intake_year"))  # removed from cohorts
 		fac = frappe.get_value("TT Faculty Master", {"campus": self.campus}, ["faculty_id", "meeting_ids", "school"], as_dict=True)
-		self.assertEqual((fac.faculty_id, fac.meeting_ids, fac.school), ("jane.doe@apu.edu.in", "MADEV, UG", None))
+		sod = frappe.db.get_value("TT School", {"campus": self.campus, "school_code": "SOD"})
+		# no school column: the school comes from the first Meeting ID's programme (MADEV, of SOD)
+		self.assertEqual((fac.faculty_id, fac.meeting_ids, fac.school), ("jane.doe@apu.edu.in", "MADEV, UG", sod))
 		meta = frappe.get_meta("TT Faculty Master")
 		self.assertFalse(meta.has_field("department") or meta.has_field("evening"))  # removed from faculty
 		self.assertEqual(str(frappe.db.get_value("TT Time Slot", {"campus": self.campus, "slot_index": 1}, "start_time")), "8:30:00")
@@ -258,6 +260,24 @@ class MasterData(unittest.TestCase):
 		header = list(next(ws.iter_rows(values_only=True)))
 		self.assertIn("room_layout", header)
 		self.assertIn("lab_layout", header)
+
+	def test_old_one_layout_column_is_a_labs_lab_layout(self):
+		from timetable_app.api import data_io, master_upload
+
+		old = {"Rooms": (["room_id", "room_type", "capacity", "lab_type", "room_layout"],
+						 [["C1", "CLASSROOM", 40, "", "U-SHAPE"], ["L1", "LAB", 20, "CHEM", "WET"]])}  # fmt: skip
+		res = master_upload.import_file(self.campus, self._file(old))
+		self.assertEqual(res["total_errors"], 0, res["errors"])
+		get = lambda rid: frappe.db.get_value("TT Room Master", {"campus": self.campus, "room_id": rid}, ["layouts", "lab_layouts"])  # noqa: E731
+		self.assertEqual((get("C1"), get("L1")), (("U-SHAPE", ""), ("", "WET")))
+		# the semester plan's input workbook, older format: same
+		plan = data_io.create_plan(f"_TT Test {frappe.generate_hash(length=6)}", campus=self.campus)
+		old = {"Rooms": (["id", "type", "classroom_capacity", "lab_type", "room_layout"],
+						 [["C1", "CLASSROOM", 40, "", "U-SHAPE"], ["L1", "LAB", 20, "CHEM", "WET"]]),
+			   **{s: (["id"], []) for s in ("Course_Plan", "Faculty", "Categories")}}  # required sheets, empty  # fmt: skip
+		data_io.import_workbook(plan, self._file(old))
+		get = lambda rid: frappe.db.get_value("TT Room", {"plan": plan, "room_id": rid}, ["layouts", "lab_layouts"])  # noqa: E731
+		self.assertEqual((get("C1"), get("L1")), (("U-SHAPE", ""), ("", "WET")))
 
 	def test_room_keeps_only_the_layout_of_its_type(self):
 		from timetable_app.patches.v1_0 import clear_hidden_room_layouts

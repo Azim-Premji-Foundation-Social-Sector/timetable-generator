@@ -288,6 +288,17 @@ class CoursePlanUpload(unittest.TestCase):
 		frappe.db.set_value("TT Plan", self.plan, "status", "Finalised")
 		self.assertRaises(frappe.ValidationError, self._upload, _book([_sec("C1")]))
 
+	def test_preview_sends_every_skipped_row(self):
+		from unittest import mock
+
+		from timetable_app.api import course_plan
+
+		items = [{"sheet": "Course_Plan", "row": n, "key": f"C{n}", "changes": [], "message": "", "code": "",
+				  "action": "error" if n > 6 else ("same" if n == 1 else "add")} for n in range(1, 10)]  # fmt: skip
+		with mock.patch.object(course_plan, "PREVIEW_CHANGES", 3):
+			got = course_plan._preview_rows(items)
+		self.assertEqual([r["row"] for r in got], [2, 3, 4, 7, 8, 9])  # 3 of the 5 additions, all 3 skipped rows
+
 
 if __name__ == "__main__":
 	unittest.main()

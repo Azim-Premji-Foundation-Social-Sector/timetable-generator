@@ -183,10 +183,13 @@ def import_workbook(plan: str, file_url: str, import_timetable: int = 0) -> dict
 			continue
 		seen.add(rid)
 		cap = col(r, "classroom_capacity", "capacity")
+		# an older workbook has one layout column, used for labs too: a lab's layout then is its lab layout
+		room_layouts = col(r, "layouts", "room_layout")
+		has_lab_col = any(str(k).strip().lower() in ("lab_layouts", "lab_layout") for k in r if k is not None)
 		insert("TT Room", {
 			"room_id": rid, "room_name": col(r, "name") or rid, "room_type": col(r, "type").upper() or "CLASSROOM",
-			"capacity": cint(float(cap)) if cap else 0, "lab_type": col(r, "lab_type"), "layouts": col(r, "layouts", "room_layout"),
-			"lab_layouts": col(r, "lab_layouts", "lab_layout"),
+			"capacity": cint(float(cap)) if cap else 0, "lab_type": col(r, "lab_type"), "layouts": room_layouts,
+			"lab_layouts": col(r, "lab_layouts", "lab_layout") if has_lab_col else room_layouts,
 			"building": col(r, "building"), **{f: col(r, f.title()) or "ALL" for f in DAY_FIELDS},
 		}, rid)  # fmt: skip
 	seen = set()

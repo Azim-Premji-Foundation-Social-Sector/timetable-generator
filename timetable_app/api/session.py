@@ -14,7 +14,7 @@ from timetable_app.api.common import (
 )
 from timetable_app.api.review import _hhmm
 from timetable_app.api.scheduler import can_edit_preferences
-from timetable_app.school_scope import SCHOOL_ROLES, school_access
+from timetable_app.school_scope import school_access
 from timetable_app.timetable_generator.doctype.tt_settings.tt_settings import get_appearance
 from timetable_app.timetable_generator.utils import plan_week
 
@@ -26,6 +26,10 @@ WRITE_DOCTYPES = ("TT Section", "TT Faculty", "TT Room", "TT Category", "TT Meet
 
 def has_app_permission() -> bool:
 	return frappe.session.user != "Guest" and bool(set(frappe.get_roles()) & APP_ROLES)
+
+
+# the semester plan's input data, behind the input screens (Course Plan, Faculty, Rooms, Meeting Slots, …)
+INPUT_DOCTYPES = ("TT Section", "TT Faculty", "TT Room", "TT Meeting", "TT Category", "TT Term", "TT Programme", "TT Cohort")
 
 
 @frappe.whitelist()
@@ -46,8 +50,9 @@ def get_session() -> dict:
 		# Rules & preferences: programme office, or a school PO with edit access (api/scheduler.py checks again)
 		"can_edit_preferences": can_edit_preferences(),
 		"has_access": has_app_permission(),
-		# Timetable Viewer and nothing more: timetable screens only, no input data (the role's rights enforce it)
-		"timetable_only": not bool(roles & (APP_ROLES - {"Timetable Viewer"} | set(SCHOOL_ROLES))),
+		# no right to read any input data (a Timetable Viewer only): timetable screens only. Decided by rights, not role
+		# names, so a custom role with input rights keeps the input screens; the server enforces the rights either way.
+		"timetable_only": not any(frappe.has_permission(dt, "read") for dt in INPUT_DOCTYPES),
 		# Settings: Timetable Admin / Super Admin (and System Manager), by the TT Settings rights
 		"can_open_settings": bool(frappe.has_permission("TT Settings", "read")),
 		"appearance": get_appearance(),

@@ -216,6 +216,24 @@ def _readable(issue: dict) -> dict:
 # --------------------------------------------------------------------------- endpoints
 
 
+PREVIEW_CHANGES = 500  # new and changed rows sent to the preview; every skipped row is always sent
+
+
+def _preview_rows(items: list[dict]) -> list[dict]:
+	"""Every skipped row (the status line, skipped-rows table and problems CSV count them), and the first
+	PREVIEW_CHANGES new or changed rows, in file order."""
+	out, changes = [], 0
+	for i in items:
+		if i["action"] == "same":
+			continue
+		if i["action"] != "error":
+			changes += 1
+			if changes > PREVIEW_CHANGES:
+				continue
+		out.append({k: i[k] for k in ("sheet", "row", "key", "action", "changes", "message", "code")})
+	return out
+
+
 @frappe.whitelist(methods=["GET"])
 def preview(plan: str, file_url: str) -> dict:
 	"""What an upload would add and change, row problems, and the upload validations on the combined data."""
@@ -242,11 +260,7 @@ def preview(plan: str, file_url: str) -> dict:
 		"sheets": {file_sheet_name(s): len(rows[s]) for s in SHEETS},
 		"ignored_sheets": ignored,
 		"counts": counts,
-		"rows": [
-			{k: i[k] for k in ("sheet", "row", "key", "action", "changes", "message", "code")}
-			for i in items
-			if i["action"] != "same"
-		][:500],
+		"rows": _preview_rows(items),
 		"issues": issues,
 		"errors": sum(1 for i in issues if i["level"] == "error"),
 		"campus": campus,

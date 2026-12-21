@@ -247,6 +247,21 @@ class RolesAndPermissions(unittest.TestCase):
 		finally:
 			frappe.set_user("Administrator")
 
+	def test_custom_role_with_input_rights_keeps_input_screens(self):
+		from frappe.permissions import add_permission
+
+		from timetable_app.api import session
+
+		role = frappe.get_doc({"doctype": "Role", "role_name": f"_TT Editor {self.code}", "desk_access": 1}).insert().name
+		add_permission("TT Faculty", role, 0)  # read on plan faculty only
+		frappe.clear_cache(doctype="TT Faculty")
+		frappe.get_doc("User", self.user).add_roles("Timetable Viewer", role)
+		frappe.set_user(self.user)
+		try:
+			self.assertFalse(session.get_session()["timetable_only"])  # decided by rights, not role names
+		finally:
+			frappe.set_user("Administrator")
+
 	def test_role_screen_lists(self):
 		from timetable_app.api import roles
 
