@@ -174,7 +174,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timetable Generator",
  "name": "TT Change",
@@ -205,13 +205,6 @@
    "print": 1,
    "read": 1,
    "report": 1,
-   "role": "Timetable Viewer"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
    "role": "Timetable Super Admin"
   },
   {
@@ -220,6 +213,27 @@
    "read": 1,
    "report": 1,
    "role": "Timetable Admin"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PO_RW"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PC_RW"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PO_PC_RO"
   }
  ],
  "sort_field": "modified",

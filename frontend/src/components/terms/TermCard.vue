@@ -1,5 +1,5 @@
 <template>
-  <router-link :to="{ name: 'Sections', params: { plan: term.name } }" class="tt-card tt-plan">
+  <router-link :to="{ name: planHome(), params: { plan: term.name } }" class="tt-card tt-plan">
     <div class="flex items-start gap-3">
       <span class="grid size-10 shrink-0 place-items-center rounded-[8px] bg-[var(--tt-accent-soft)] text-[var(--tt-accent)]">
         <span class="lucide-calendar-days size-5" aria-hidden="true" />
@@ -31,6 +31,7 @@
 
 <script setup>
 import { download } from '@/utils/api'
+import { planHome } from '@/session'
 
 defineProps({ term: { type: Object, required: true } })
 const STATUS_PILL = { Setup: '', Ready: 'acc', Generated: 'warn', Finalised: 'ok' }

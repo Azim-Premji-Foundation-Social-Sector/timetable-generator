@@ -34,9 +34,9 @@ class SchoolScope(unittest.TestCase):
 			self._ins("TT Programme", meeting_id=f"P{code}", school=code)
 		self.sec = {code: self._ins("TT Section", course_code=f"C{code}", school=code, category=f"CAT{code}") for code in (self.A, self.B)}
 		self.user = frappe.get_doc({"doctype": "User", "email": f"school-{h.lower()}@example.com", "first_name": "School", "send_welcome_email": 0}).insert()
-		self.user.add_roles("Timetable Viewer", "PC_RW", "PO_RO")
+		self.user.add_roles("Timetable Viewer", "PC_RW", "PO_PC_RO")
 		self._tag("PC_RW", self.A)
-		self._tag("PO_RO", self.B)
+		self._tag("PO_PC_RO", self.B)
 
 	def _tag(self, role, code):
 		frappe.get_doc({"doctype": "TT Role School", "user": self.user.name, "role": role, "school": self.school[code]}).insert()
@@ -117,7 +117,7 @@ class SchoolScope(unittest.TestCase):
 
 	def test_read_only_school_role_cannot_change(self):
 		frappe.get_doc("User", self.user.name).remove_roles("PC_RW")
-		self._tag("PO_RO", self.A)
+		self._tag("PO_PC_RO", self.A)
 		self.as_user()
 		self.assertRaises(frappe.PermissionError, self._save, "TT Section", self.sec[self.A], course_name="Changed")
 

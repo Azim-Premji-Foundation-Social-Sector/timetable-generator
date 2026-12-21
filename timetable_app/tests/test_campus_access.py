@@ -35,7 +35,7 @@ class CampusAccess(unittest.TestCase):
 		self.user = frappe.get_doc(
 			{"doctype": "User", "email": f"campus-{h}@example.com", "first_name": "Campus", "send_welcome_email": 0}
 		).insert()
-		self.user.add_roles("Timetable Viewer")
+		self.user.add_roles("Timetable Viewer", "PO_PC_RO")  # rooms are input data: read through the school role
 
 	def tearDown(self):
 		frappe.set_user("Administrator")

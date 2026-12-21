@@ -78,12 +78,12 @@ class RolesAndPermissions(unittest.TestCase):
 	def test_turn_off_standard_right_and_reset(self):
 		from timetable_app.api import roles
 
-		self.assertEqual(self.rights("Timetable Viewer")["rights"]["read"], 1)  # shipped in the DocType
-		roles.set_permission("Timetable Viewer", "TT Room", "read", 0)
-		self.assertEqual(self.rights("Timetable Viewer")["rights"]["read"], 0)
+		self.assertEqual(self.rights("PO_PC_RO")["rights"]["read"], 1)  # shipped in the DocType
+		roles.set_permission("PO_PC_RO", "TT Room", "read", 0)
+		self.assertEqual(self.rights("PO_PC_RO")["rights"]["read"], 0)
 		self.assertEqual(self.rights("Timetable Super Admin")["rights"]["write"], 1)  # other roles keep theirs
 		roles.reset_doctype("TT Room")
-		r = self.rights("Timetable Viewer")
+		r = self.rights("PO_PC_RO")
 		self.assertEqual((r["rights"]["read"], r["customised"]), (1, False))
 
 	def test_members_and_staff_users(self):
@@ -112,10 +112,10 @@ class RolesAndPermissions(unittest.TestCase):
 		from timetable_app.school_scope import school_access
 
 		roles.add_member("PO_RW", self.user)
-		roles.add_member("PC_RO", self.user)
+		roles.add_member("PO_PC_RO", self.user)
 		self.assertEqual(school_access(self.user), {"view": [], "edit": []})  # nothing tagged: view only
 		self.assertEqual(roles.set_user_schools("PO_RW", self.user, [self.school]), [self.school])
-		self.assertEqual(roles.set_user_schools("PC_RO", self.user, [self.school2]), [self.school2])
+		self.assertEqual(roles.set_user_schools("PO_PC_RO", self.user, [self.school2]), [self.school2])
 		self.assertEqual(school_access(self.user), {"view": sorted([self.code, self.code2]), "edit": [self.code]})
 		roles.set_user_schools("PO_RW", self.user, [])
 		self.assertEqual(school_access(self.user)["edit"], [])
@@ -124,9 +124,9 @@ class RolesAndPermissions(unittest.TestCase):
 		with self.assertRaises(frappe.ValidationError):  # does not hold the role
 			roles.set_user_schools("PC_RW", self.user, [self.school])
 		with self.assertRaises(frappe.ValidationError):
-			roles.set_user_schools("PC_RO", self.user, ["no-such-school"])
-		roles.remove_member("PC_RO", self.user)  # their tags go with the role
-		self.assertFalse(frappe.db.exists("TT Role School", {"user": self.user, "role": "PC_RO"}))
+			roles.set_user_schools("PO_PC_RO", self.user, ["no-such-school"])
+		roles.remove_member("PO_PC_RO", self.user)  # their tags go with the role
+		self.assertFalse(frappe.db.exists("TT Role School", {"user": self.user, "role": "PO_PC_RO"}))
 
 	def test_people_and_add_access(self):
 		from timetable_app.api import roles
@@ -137,7 +137,7 @@ class RolesAndPermissions(unittest.TestCase):
 
 		roles.add_access(self.user, "PO_RW", campuses=[self.campus], schools=[self.school])
 		with self.assertRaises(frappe.ValidationError):  # school on a campus they cannot see
-			roles.add_access(self.user, "PC_RO", schools=[far])
+			roles.add_access(self.user, "PO_PC_RO", schools=[far])
 		roles.add_access(self.user, "Timetable Viewer")  # campuses None: left as they are
 		person = next(p for p in roles.get_people() if p["name"] == self.user)
 		self.assertEqual(person["campuses"], [self.campus])
@@ -146,7 +146,7 @@ class RolesAndPermissions(unittest.TestCase):
 		self.assertTrue(by_role["PO_RW"]["school_role"])
 		self.assertFalse(by_role["Timetable Viewer"]["school_role"])
 		with self.assertRaises(frappe.ValidationError):  # schools only go with a school role
-			roles.add_access(self.user, "Timetable Approver", schools=[self.school])
+			roles.add_access(self.user, "Timetable Viewer", schools=[self.school])
 
 		# moving the person to the other campus drops their schools on the first one
 		res = roles.set_user_campuses(self.user, [other])
@@ -163,11 +163,11 @@ class RolesAndPermissions(unittest.TestCase):
 		self.assertEqual(held, {"Timetable Viewer": [], "PC_RW": [self.school]})  # Viewer added so they can sign in
 		self.assertEqual(row["campuses"], [self.campus])
 
-		row = roles.save_person_access(self.user, roles=[{"role": "Timetable Approver"}], campuses=[])
-		self.assertEqual([r["role"] for r in row["roles"]], ["Timetable Approver"])  # others taken away
+		row = roles.save_person_access(self.user, roles=[{"role": "Timetable Viewer"}], campuses=[])
+		self.assertEqual([r["role"] for r in row["roles"]], ["Timetable Viewer"])  # others taken away
 		self.assertFalse(frappe.db.exists("TT Role School", {"user": self.user}))
 		self.assertEqual(row["campuses"], [])
-		for bad in ([{"role": "System Manager"}], [{"role": "Timetable Approver", "schools": [self.school]}]):
+		for bad in ([{"role": "System Manager"}], [{"role": "Timetable Approver"}], [{"role": "Timetable Viewer", "schools": [self.school]}]):
 			with self.assertRaises(frappe.ValidationError):
 				roles.save_person_access(self.user, roles=bad)
 
@@ -219,6 +219,61 @@ class RolesAndPermissions(unittest.TestCase):
 		for shipped in ("Timetable Viewer", "PO_RW"):  # come with the app
 			with self.assertRaises(frappe.ValidationError):
 				roles.delete_role(shipped)
+
+	def test_viewer_sees_timetables_only(self):
+		from timetable_app.api import data_io, session
+
+		plan = frappe.get_doc({"doctype": "TT Plan", "plan_name": f"_TT Plan {self.code}", "campus": self.campus}).insert().name
+		frappe.get_doc("User", self.user).add_roles("Timetable Viewer")
+		frappe.set_user(self.user)
+		try:
+			for dt in ("TT Plan", "TT Version", "TT Entry", "TT Campus"):  # what a timetable screen needs
+				self.assertTrue(frappe.has_permission(dt, "read"), dt)
+			for dt in ("TT Section", "TT Faculty", "TT Room", "TT Category", "TT Meeting", "TT School", "TT Settings"):
+				self.assertFalse(frappe.has_permission(dt, "read"), dt)  # input data and Settings
+			with self.assertRaises(frappe.PermissionError):
+				data_io.export_inputs(plan)
+			me = session.get_session()
+			self.assertEqual((me["timetable_only"], me["can_open_settings"]), (True, False))
+			session.get_overview(plan)  # the plan's frame still loads
+		finally:
+			frappe.set_user("Administrator")
+		frappe.get_doc("User", self.user).add_roles("PO_PC_RO")
+		frappe.set_user(self.user)
+		try:
+			self.assertTrue(frappe.has_permission("TT Section", "read"))  # school roles read input data themselves
+			self.assertFalse(frappe.has_permission("TT Section", "write"))
+			self.assertFalse(session.get_session()["timetable_only"])
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_role_screen_lists(self):
+		from timetable_app.api import roles
+
+		listed = {r["role"] for r in roles.get_roles()["roles"]}
+		self.assertTrue({"PO_RW", "PC_RW", "PO_PC_RO", "Timetable Viewer", "Timetable Admin"} <= listed)
+		self.assertFalse(listed & {"Timetable Approver", "Timetable Manager", "PO_RO", "PC_RO"})
+		grid = roles.get_role_permissions("PO_PC_RO")
+		self.assertFalse({d["doctype"] for d in grid} & {"TT Change", "TT Change Request", "TT Entry", "TT Version", "TT Room Booking"})
+		self.assertEqual(set(grid[0]["rights"]), {"read", "write", "create", "delete"})
+		self.assertEqual(roles.get_roles()["roles"][[r["role"] for r in roles.get_roles()["roles"]].index("PO_PC_RO")]["description"],
+						 "PO & PC · Read-only: can view only")  # fmt: skip
+
+	def test_patch_merges_old_read_only_roles(self):
+		from timetable_app.patches.v1_0.one_read_only_school_role import execute
+
+		for old in ("PO_RO", "PC_RO"):
+			if not frappe.db.exists("Role", old):
+				frappe.get_doc({"doctype": "Role", "role_name": old}).insert()
+		frappe.get_doc("User", self.user).add_roles("PO_RO", "PC_RO")
+		for role, school in (("PO_RO", self.school), ("PC_RO", self.school2)):
+			frappe.get_doc({"doctype": "TT Role School", "user": self.user, "role": role, "school": school}).db_insert()
+		execute()
+		execute()  # safe to run twice
+		self.assertTrue({"PO_PC_RO", "Timetable Viewer"} <= set(frappe.get_roles(self.user)))
+		self.assertFalse(frappe.db.exists("Role", "PO_RO") or frappe.db.exists("Role", "PC_RO"))
+		tags = set(frappe.get_all("TT Role School", filters={"user": self.user}, fields=["role", "school"], as_list=True))
+		self.assertEqual(tags, {("PO_PC_RO", self.school), ("PO_PC_RO", self.school2)})
 
 	def test_only_system_manager(self):
 		from timetable_app.api import roles

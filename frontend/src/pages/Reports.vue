@@ -22,7 +22,8 @@
 
     <p v-if="version" class="text-[13.5px] text-[var(--tt-muted)]">To look up the free slots of one cohort, faculty member or room, use <router-link class="text-[var(--tt-accent)] underline" :to="{ name: 'FreeSlots', params: { plan: plan.name } }">Free slots</router-link>.</p>
 
-    <section class="space-y-2 rounded-xl border border-outline-gray-2 bg-surface-base p-4">
+    <!-- input data: not for a timetable-only person (the server refuses it too) -->
+    <section v-if="!session.timetable_only" class="space-y-2 rounded-xl border border-outline-gray-2 bg-surface-base p-4">
       <h2 class="font-medium text-ink-gray-8">Input data</h2>
       <p class="text-sm text-ink-gray-5">The semester plan's data as a planning workbook, re-importable into any semester plan.</p>
       <Button icon-left="lucide-download" label="Download input workbook" @click="download('timetable_app.api.data_io.export_inputs', { plan: plan.name })" />
@@ -38,6 +39,7 @@ import PageHead from '@/components/PageHead.vue'
 import PageIntro from '@/components/PageIntro.vue'
 import { usePlan } from '@/composables/usePlan'
 import { download } from '@/utils/api'
+import { session } from '@/session'
 
 const plan = usePlan()
 const route = useRoute()

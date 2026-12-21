@@ -27,8 +27,8 @@ export function schoolLabeller(schools) {
 // one person's state, worked out once for the table, filters and summary tiles
 export function personStatus(p) {
   if (!p.enabled) return { key: 'disabled', label: 'Disabled', theme: 'gray' }
-  if (p.roles.some((r) => r.school_role && !r.schools.length)) return { key: 'attention', label: 'Needs a school', theme: 'amber' }
+  if (p.roles.some((r) => r.school_role && !r.schools.length)) return { key: 'attention', label: 'Needs school level access', theme: 'amber' }
   return { key: 'active', label: 'Active', theme: 'green' }
 }
 
-export const KIND_LABEL = { app: 'Programme office & viewers', school: 'School roles', other: 'Custom roles' }
+export const KIND_LABEL = { app: 'Timetable roles', school: 'Program Co-ordinator roles', other: 'Custom roles' }

@@ -328,6 +328,8 @@ def plan_sheet_columns(plan: str) -> dict[str, list[str]]:
 @frappe.whitelist()
 def export_inputs(plan: str):
 	check_plan(plan)
+	if not frappe.has_permission("TT Section", "read"):  # input data: not for a Timetable Viewer
+		frappe.throw(_("You do not have permission to download the input data."), frappe.PermissionError)
 	rows = plan_rows(plan)
 	sheets = {}
 	for name, cols in plan_sheet_columns(plan).items():

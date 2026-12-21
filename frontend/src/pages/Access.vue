@@ -14,17 +14,16 @@
     <div v-if="denied" class="tt-notice"><span class="ic lucide-lock size-4" aria-hidden="true" /> Only a System Manager can manage users and access.</div>
     <ErrorMessage v-else-if="roles.error || people.error" :message="errorMessage(roles.error || people.error)" />
     <div v-else-if="!ready" class="flex flex-col gap-4">
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><div v-for="i in 4" :key="i" class="h-[104px] animate-pulse rounded-xl bg-surface-gray-2" /></div>
+      <div class="grid gap-3 sm:grid-cols-3"><div v-for="i in 3" :key="i" class="h-[88px] animate-pulse rounded-xl bg-surface-gray-2" /></div>
       <div class="h-96 animate-pulse rounded-xl bg-surface-gray-2" />
     </div>
 
     <template v-else>
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="People with access" :value="people.data.length" icon="lucide-users" :to="{ query: { tab: 'people' } }" />
-        <StatCard label="Programme office" :value="count((p) => p.roles.some((r) => !r.school_role && kindOf(r.role) === 'app' && r.role !== roles.data.view_role))" hint="Admins and approvers" icon="lucide-shield" />
-        <StatCard label="School roles" :value="count((p) => p.roles.some((r) => r.school_role))" hint="PO and PC staff" icon="lucide-school" />
-        <StatCard label="Needs a school" :value="attention" :tone="attention ? 'amber' : 'gray'" :hint="attention ? 'Can view only until a school is set' : 'Everyone is set up'"
-          icon="lucide-triangle-alert" :to="{ query: { tab: 'people', status: 'attention' } }" />
+      <!-- counts only, no links or sub-text (APU feedback); people who need school access show in the People tab's Status -->
+      <div class="grid gap-3 sm:grid-cols-3">
+        <StatCard label="People with access" :value="people.data.length" icon="lucide-users" />
+        <StatCard label="APU admins" :value="count((p) => p.roles.some((r) => !r.school_role && kindOf(r.role) === 'app' && r.role !== roles.data.view_role))" icon="lucide-shield" />
+        <StatCard label="Program Co-ordinators" :value="count((p) => p.roles.some((r) => r.school_role))" icon="lucide-school" />
       </div>
 
       <div class="flex items-center gap-1 border-b border-outline-gray-2" role="tablist" aria-label="Users and access">
@@ -63,7 +62,6 @@ import PeopleTable from '@/components/access/PeopleTable.vue'
 import PersonPanel from '@/components/access/PersonPanel.vue'
 import RoleDetail from '@/components/access/RoleDetail.vue'
 import RolesGrid from '@/components/access/RolesGrid.vue'
-import { personStatus } from '@/components/access/access'
 import { api, errorMessage } from '@/utils/api'
 
 const route = useRoute()
@@ -87,7 +85,6 @@ const currentRole = computed(() => (tab.value === 'roles' && route.query.role ? 
 
 const kindOf = (role) => roles.data?.roles.find((r) => r.role === role)?.kind
 const count = (test) => (people.data || []).filter(test).length
-const attention = computed(() => count((p) => personStatus(p).key === 'attention'))
 
 const panelOpen = ref(false)
 const panelPerson = ref(null)

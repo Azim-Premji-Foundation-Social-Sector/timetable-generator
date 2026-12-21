@@ -14,7 +14,7 @@ from timetable_app.api.common import (
 )
 from timetable_app.api.review import _hhmm
 from timetable_app.api.scheduler import can_edit_preferences
-from timetable_app.school_scope import school_access
+from timetable_app.school_scope import SCHOOL_ROLES, school_access
 from timetable_app.timetable_generator.doctype.tt_settings.tt_settings import get_appearance
 from timetable_app.timetable_generator.utils import plan_week
 
@@ -46,6 +46,10 @@ def get_session() -> dict:
 		# Rules & preferences: programme office, or a school PO with edit access (api/scheduler.py checks again)
 		"can_edit_preferences": can_edit_preferences(),
 		"has_access": has_app_permission(),
+		# Timetable Viewer and nothing more: timetable screens only, no input data (the role's rights enforce it)
+		"timetable_only": not bool(roles & (APP_ROLES - {"Timetable Viewer"} | set(SCHOOL_ROLES))),
+		# Settings: Timetable Admin / Super Admin (and System Manager), by the TT Settings rights
+		"can_open_settings": bool(frappe.has_permission("TT Settings", "read")),
 		"appearance": get_appearance(),
 		# school-role holders edit only their own school's records (school_scope.py); null = not limited
 		"school_access": school_access(),
@@ -134,10 +138,12 @@ def _nav_badges(plan: str, active_version: str | None, versions: list) -> dict:
 	day_fields = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 	# only faculty on the Course Plan are shown for the cycle (APU workflow: Faculty Availability screen)
 	in_plan = course_plan_faculty(plan)
+	# a Timetable Viewer has no faculty rights (timetables only): no faculty badges then
+	can_see = frappe.has_permission("TT Faculty", "read")
 	faculty = [
 		f for f in frappe.get_list("TT Faculty", filters={"plan": plan}, fields=["faculty_id", *day_fields], limit_page_length=0)
 		if (f.faculty_id or "").lower() in in_plan
-	]
+	] if can_see else []  # fmt: skip
 	checked = active_version or next((v.name for v in versions if v.run_status == "Completed"), None)
 	return {
 		"faculty_no_availability": sum(1 for f in faculty if not any((f.get(d) or "").strip() for d in day_fields)),

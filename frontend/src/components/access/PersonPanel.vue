@@ -17,10 +17,7 @@
 
       <section class="flex flex-col gap-3">
         <div class="flex flex-wrap items-end gap-2">
-          <div class="mr-auto">
-            <h3 class="text-sm font-semibold text-ink-gray-9">School access</h3>
-            <p class="text-xs text-ink-gray-5">For each school: no access, or which office they work in and whether they can view or edit its records.</p>
-          </div>
+          <h3 class="mr-auto text-sm font-semibold text-ink-gray-9">School access</h3>
           <Select v-model="setAll" :options="[{ label: 'Set all to…', value: '' }, ...levelOptions]" class="w-44" aria-label="Set every school to" />
         </div>
         <div class="overflow-hidden rounded-lg border border-outline-gray-2">
@@ -44,17 +41,10 @@
             </tbody>
           </table>
         </div>
-        <p class="text-xs text-ink-gray-5">
-          <b>View</b>: see the school’s courses, faculty and Master Data. <b>Edit</b>: also add, change and delete them; Programme Office and Coordinator changes are verified by the other office.
-          Everyone with school access can view every school.
-        </p>
       </section>
 
       <section class="flex flex-col gap-3">
-        <div>
-          <h3 class="text-sm font-semibold text-ink-gray-9">Other roles</h3>
-          <p class="text-xs text-ink-gray-5">Roles that work across every school.</p>
-        </div>
+        <h3 class="text-sm font-semibold text-ink-gray-9">Other roles</h3>
         <div v-for="(role, i) in draft.other" :key="role" class="flex items-start gap-3 rounded-lg border border-outline-gray-2 p-3">
           <div class="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-gray-2"><span class="lucide-shield size-4 text-ink-gray-6" aria-hidden="true" /></div>
           <div class="min-w-0 flex-1">
@@ -148,7 +138,8 @@ const dirty = computed(() => snapshot() !== initial)
 function load(row) {
   draft.campuses = [...(row?.campuses?.length || !props.campusScope ? row?.campuses || [] : props.campusScope)]
   draft.perSchool = Object.fromEntries(props.schools.map((s) => [s.name, '']))
-  draft.other = []
+  // someone new to the app starts with Timetable Viewer only; anything more is given on purpose (APU feedback)
+  draft.other = row?.roles?.length || !props.viewRole ? [] : [props.viewRole]
   for (const r of row?.roles || []) {
     if (r.school_role && r.schools.length) r.schools.forEach((s) => (draft.perSchool[s] = r.role))
     else draft.other.push(r.role) // includes a school role held with no school yet

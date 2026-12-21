@@ -1,6 +1,6 @@
 """School-scoped editing: school-role holders view every school but change only their own school's records.
 
-Who is limited: a person holding a school role (PO_RO / PO_RW / PC_RO / PC_RW) and no programme-office role. Each
+Who is limited: a person holding a school role (PO_RW / PC_RW / PO_PC_RO) and no programme-office role. Each
 person is tagged, per school role, with the schools they work on (TT Role School, set in Settings > Roles &
 Permissions > Users). They may create, change or delete a school-tagged record only when it belongs to a school
 tagged to one of their _RW roles. A school-role holder with no school tagged can view but not change.
@@ -31,10 +31,16 @@ from timetable_app.engine.scenario_builder import split_list
 # A Timetable Admin is limited to their campuses by a TT Campus User Permission (permissions.py), not by school.
 PROGRAMME_OFFICE_ROLES = {"System Manager", "Timetable Super Admin", "Timetable Admin"}
 UNSCOPED_ROLES = PROGRAMME_OFFICE_ROLES
-GROUPS = (("PO", "Programme Office"), ("PC", "Programme Coordinator"))
-ACCESS = (("RO", "Read-only"), ("RW", "Read-write"))
-# the four school roles: {role: (group, group label, access label)}; which schools comes from TT Role School
-SCHOOL_ROLES = {f"{g}_{a}": (g, gl, al) for g, gl in GROUPS for a, al in ACCESS}
+# the three school roles: {role: (group, group label, access label)}; which schools comes from TT Role School.
+# PO and PC each have an edit role (their group decides who verifies whose changes, maker_checker.py); viewing is one
+# shared read-only role (APU feedback, 2026-12-21: PO_RO and PC_RO became PO_PC_RO).
+READ_ONLY_ROLE = "PO_PC_RO"
+SCHOOL_ROLES = {
+	"PO_RW": ("PO", "Programme Office", "Read-write"),
+	"PC_RW": ("PC", "Programme Coordinator", "Read-write"),
+	READ_ONLY_ROLE: ("PO_PC", "PO & PC", "Read-only"),
+}
+OLD_READ_ONLY_ROLES = ("PO_RO", "PC_RO")
 SCOPED_DOCTYPES = (
 	"TT Section", "TT Programme", "TT Category", "TT Meeting", "TT Faculty", "TT Programme Master", "TT Cohort", "TT Faculty Master",
 )  # fmt: skip

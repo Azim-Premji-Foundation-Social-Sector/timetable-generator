@@ -1,6 +1,6 @@
 """Roles & Permissions for the Timetable app (Settings dialog).
 
-Roles shown: the app's own roles, the four school roles (PO_RO / PO_RW / PC_RO / PC_RW), roles that already have
+Roles shown: the app's own roles, the three school roles (PO_RW / PC_RW / PO_PC_RO), roles that already have
 rights on a Timetable DocType, and roles created here. For each role it shows and edits the role's level-0 rights on
 Timetable DocTypes through Frappe's permission manager, and who holds the role. Each holder can be tagged with
 campuses (a User Permission, for all their roles) and, on a school role, with the schools they work on (TT Role
@@ -20,9 +20,15 @@ MODULE = "Timetable Generator"
 VIEW_ROLE = "Timetable Viewer"
 ADMIN_ROLE, SUPER_ADMIN_ROLE = "Timetable Admin", "Timetable Super Admin"
 APP_ROLES = ["Timetable Super Admin", "Timetable Admin", "Timetable Approver", "Timetable Viewer"]  # shipped with the app: cannot be removed here
-NOT_LISTED = {"TT Role School"}  # who-works-on-which-school records: managed on the Users tab, not given to roles
-HIDDEN_ROLES = {"System Manager", "Administrator", "Guest", "All", "Desk User"}  # never edited from this screen
-PTYPES = ["read", "write", "create", "delete", "submit", "cancel", "amend"]
+# not offered in the permission grid: who-works-on-which-school records (managed on the People tab), and records the
+# app itself keeps (changes to verify, change requests, generated timetables and their entries, room bookings) whose
+# shipped rights should not be changed by hand (APU feedback, 2026-12-21)
+NOT_LISTED = {"TT Role School", "TT Change", "TT Change Request", "TT Entry", "TT Version", "TT Room Booking"}
+# never shown or edited from this screen. Timetable Approver still approves versions (review.py) but is hidden from
+# Users & access (APU feedback, 2026-12-21); a System Manager gives it in Desk. Timetable Manager is retired.
+HIDDEN_ROLES = {"System Manager", "Administrator", "Guest", "All", "Desk User", "Timetable Approver", "Timetable Manager"}
+# rights offered in the grid; Timetable DocTypes are not submittable, so submit / cancel / amend are not shown
+PTYPES = ["read", "write", "create", "delete"]
 SUBMIT_ONLY = {"submit", "cancel", "amend"}
 # turning a right on also turns on what it needs; turning one off turns off what needs it
 NEEDS = {"write": ["read"], "create": ["read", "write"], "delete": ["read"], "submit": ["read", "write"],

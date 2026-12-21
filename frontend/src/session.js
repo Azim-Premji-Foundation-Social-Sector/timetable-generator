@@ -14,7 +14,14 @@ export const session = reactive({
   can_manage_access: false, // Users & access page (System Manager)
   can_edit_preferences: false, // Rules & preferences weights (programme office or a school PO editor)
   has_access: false,
+  timetable_only: false, // Timetable Viewer only: timetable screens, no input data (the server enforces it)
+  can_open_settings: false, // Settings: Timetable Admin / Super Admin
 })
+
+// Where a semester plan opens: Course Plan, or My timetable for someone who sees timetables only
+export const planHome = () => (session.timetable_only ? 'MyTimetable' : 'Sections')
+// Screens a timetable-only person may open (APU feedback: Timetable Viewer sees timetables, no input data)
+export const TIMETABLE_ROUTES = new Set(['Campuses', 'Campus', 'MyTimetable', 'Versions', 'Review', 'FreeSlots', 'Reports', 'NotFound'])
 
 export async function loadSession() {
   if (session.loaded) return session

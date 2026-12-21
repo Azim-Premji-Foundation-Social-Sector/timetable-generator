@@ -1,5 +1,4 @@
 // Terms and Programmes: their own pages in the side menu (moved out of Semester plan setup).
-// Optional E2E_VIEWER_USER / E2E_VIEWER_PASSWORD: a Timetable Viewer, to check the pages are read-only for them.
 import { expect, test } from '@playwright/test'
 import { call, login } from './helpers.js'
 
@@ -117,33 +116,4 @@ test('Programmes: add, refuse a duplicate ID, edit and delete; the table fills i
   await confirmDelete()
   await expect(page.getByText('No records yet.')).toBeVisible()
 })
-
-test('a Viewer sees both lists read-only', async ({ browser }) => {
-  test.skip(!process.env.E2E_VIEWER_USER, 'set E2E_VIEWER_USER / E2E_VIEWER_PASSWORD')
-  await call(page, 'frappe.client.insert', { doc: { doctype: 'TT Term', plan, term_id: 'V1', start_date: '2027-01-04', end_date: '2027-02-26' } })
-  await call(page, 'frappe.client.insert', { doc: { doctype: 'TT Programme', plan, meeting_id: 'VP', program_name: 'Viewer prog' } })
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
-  const viewer = await ctx.newPage()
-  const r = await viewer.request.post('/api/method/login', { form: { usr: process.env.E2E_VIEWER_USER, pwd: process.env.E2E_VIEWER_PASSWORD } })
-  expect(r.ok()).toBeTruthy()
-  for (const [path, add, id] of [['terms', 'Add term', 'V1'], ['programmes', 'Add programme', 'VP']]) {
-    await viewer.goto(url(path))
-    await expect(viewer.getByRole('row', { name: new RegExp(id) })).toBeVisible()
-    await expect(viewer.getByRole('button', { name: add })).toHaveCount(0)
-    await viewer.getByRole('row', { name: new RegExp(id) }).click()
-    const p = viewer.getByRole('dialog')
-    const close = p.getByRole('button', { name: 'Close' }).last() // the footer button (the header has an X too)
-    await expect(close).toBeVisible()
-    await expect(p.getByRole('button', { name: 'Delete' })).toHaveCount(0)
-    await expect(p.getByRole('button', { name: /Save|Create/ })).toHaveCount(0)
-    await close.click()
-  }
-  // the server refuses a viewer's write too, not only the hidden buttons
-  const csrf = await viewer.evaluate(() => window.csrf_token)
-  const w = await viewer.request.post('/api/method/frappe.client.insert', {
-    headers: { 'X-Frappe-CSRF-Token': csrf, Accept: 'application/json' },
-    data: { doc: { doctype: 'TT Term', plan, term_id: 'X9', start_date: '2027-01-04', end_date: '2027-01-29' } },
-  })
-  expect(w.status()).toBe(403)
-  await ctx.close()
-})
+// a Viewer no longer sees Terms or Programmes (timetables only): see viewer-access.spec.js

@@ -34,7 +34,9 @@ def get_summary(campus: str | None = None) -> dict:
 	if campus:
 		_check_campus(campus)
 		for key, dt in MASTER_DOCTYPES.items():
-			counts[key] = len(frappe.get_list(dt, filters={"campus": campus}, pluck="name", limit_page_length=0))
+			# lists the person may not read (a Timetable Viewer sees timetables only) are left out of the counts
+			if frappe.has_permission(dt, "read"):
+				counts[key] = len(frappe.get_list(dt, filters={"campus": campus}, pluck="name", limit_page_length=0))
 	return {
 		"campuses": campuses,
 		"counts": counts,

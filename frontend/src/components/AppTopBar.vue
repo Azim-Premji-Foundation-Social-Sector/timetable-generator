@@ -49,7 +49,7 @@ import { useRouter } from 'vue-router'
 import { Avatar, createResource, Dropdown, useColorScheme } from 'frappe-ui'
 import { useOptionalPlan } from '@/composables/usePlan'
 import { useSettingsDialog } from '@/composables/useSettingsDialog'
-import { logout, session } from '@/session'
+import { logout, planHome, session } from '@/session'
 
 defineEmits(['menu'])
 const plan = useOptionalPlan()
@@ -69,7 +69,7 @@ const planMenu = computed(() => [
       ...(plans.data || []).filter((p) => !planCampus.value || p.campus === planCampus.value).map((p) => ({
         label: p.plan_name,
         icon: p.name === plan?.name ? 'lucide-check' : 'lucide-calendar',
-        onClick: () => router.push({ name: 'Sections', params: { plan: p.name } }),
+        onClick: () => router.push({ name: planHome(), params: { plan: p.name } }),
       })),
       ...(planCampus.value ? [{ label: `All ${planCampus.value} semester plans`, icon: 'lucide-layout-grid', onClick: () => router.push({ name: 'Campus', params: { campus: planCampus.value } }) }] : []),
       { label: 'All campuses', icon: 'lucide-map-pin', onClick: () => router.push({ name: 'Campuses' }) },
@@ -78,9 +78,9 @@ const planMenu = computed(() => [
 ])
 
 const userMenu = computed(() => [
-  { label: 'Settings', icon: 'lucide-settings', onClick: openSettings },
+  // Settings only for Timetable Admin / Super Admin; no Open Desk link (APU feedback)
+  ...(session.can_open_settings ? [{ label: 'Settings', icon: 'lucide-settings', onClick: openSettings }] : []),
   { label: resolvedColorScheme.value === 'dark' ? 'Light mode' : 'Dark mode', icon: resolvedColorScheme.value === 'dark' ? 'lucide-sun' : 'lucide-moon', onClick: toggleColorScheme },
-  { label: 'Open Desk', icon: 'lucide-app-window', onClick: () => window.open('/app/tt-plan', '_blank') },
   { label: 'Log out', icon: 'lucide-log-out', onClick: logout },
 ])
 </script>

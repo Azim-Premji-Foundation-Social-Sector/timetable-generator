@@ -3,7 +3,7 @@
  "allow_rename": 0,
  "autoname": "hash",
  "creation": "2026-12-08 12:00:00.000000",
- "description": "A school a person works on with one of the school roles (PO_RO, PO_RW, PC_RO, PC_RW). Set in Settings > Roles & Permissions > Users.",
+ "description": "A school a person works on with one of the school roles (PO_RW, PC_RW, PO_PC_RO). Set in Settings > Roles & Permissions > Users.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [

@@ -10,6 +10,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Combobox, createResource, debounce } from 'frappe-ui'
+import { session } from '@/session'
 import { NAV } from '@/config/nav'
 import { usePlan } from '@/composables/usePlan'
 import { useSettingsDialog } from '@/composables/useSettingsDialog'
@@ -31,7 +32,7 @@ const targets = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return []
   const pages = NAV.flatMap((g) => g.items)
-    .filter((i) => i.label.toLowerCase().includes(q))
+    .filter((i) => !i.hidden && (!i.settings || session.can_open_settings) && (!i.adminOnly || session.can_manage_access) && i.label.toLowerCase().includes(q))
     .map((i) => ({ kind: 'Page', label: i.label, route: i.route, app: i.app, action: i.action }))
   return [...pages, ...(results.data || [])]
 })

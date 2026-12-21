@@ -39,7 +39,7 @@
             <span class="lucide-arrow-right size-[18px] text-[var(--tt-accent)]" aria-hidden="true" />
           </router-link>
           <div v-if="c.terms.length" class="mt-auto flex flex-col gap-1.5">
-            <router-link v-for="t in c.terms.slice(0, PLANS_ON_CARD)" :key="t.name" :to="{ name: 'Sections', params: { plan: t.name } }"
+            <router-link v-for="t in c.terms.slice(0, PLANS_ON_CARD)" :key="t.name" :to="{ name: planHome(), params: { plan: t.name } }"
               class="flex items-center gap-2 rounded-[8px] border border-[var(--tt-line-soft)] bg-[var(--tt-surface-2)] px-3 py-2 hover:border-[var(--tt-accent)]"
               :title="`Open ${t.plan_name}`">
               <span class="lucide-calendar-days size-4 shrink-0 text-[var(--tt-accent)]" aria-hidden="true" />
@@ -73,6 +73,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import PageHead from '@/components/PageHead.vue'
 import TermCard from '@/components/terms/TermCard.vue'
 import { errorMessage } from '@/utils/api'
+import { planHome } from '@/session'
 
 const STATUS_PILL = { Setup: '', Ready: 'acc', Generated: 'warn', Finalised: 'ok' }
 const PLANS_ON_CARD = 3 // newest first; the rest are on the Campus page

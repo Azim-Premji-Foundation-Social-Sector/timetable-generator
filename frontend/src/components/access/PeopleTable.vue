@@ -84,7 +84,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['open'])
 
-const STATUS_OPTIONS = [{ label: 'All', value: 'all' }, { label: 'Needs attention', value: 'attention' }]
+const STATUS_OPTIONS = [{ label: 'All', value: 'all' }, { label: 'Needs school level access', value: 'attention' }]
 const search = ref('')
 const roleFilter = ref('')
 const campusFilter = ref('')
