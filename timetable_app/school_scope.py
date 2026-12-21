@@ -83,7 +83,7 @@ def _programme_schools(plan: str, programme_ids: list[str]) -> set[str]:
 	if not plan or not programme_ids:
 		return set()
 	rows = frappe.get_all(
-		"TT Programme", filters={"plan": plan, "program_id": ("in", programme_ids)}, pluck="school"
+		"TT Programme", filters={"plan": plan, "meeting_id": ("in", programme_ids)}, pluck="school"
 	)
 	return {(s or "").strip().upper() for s in rows} - {""}
 
@@ -107,7 +107,7 @@ def record_schools(doctype: str, values) -> tuple[set[str], bool]:
 		)
 		return {(s or "").strip().upper() for s in rows} - {""}, False
 	if doctype == "TT Meeting":
-		return _programme_schools(get("plan"), split_list(get("program_id"))), False
+		return _programme_schools(get("plan"), split_list(get("meeting_id"))), False
 	if doctype == "TT Faculty":
 		return _programme_schools(get("plan"), split_list(get("program_ids"))), True
 	return set(), False

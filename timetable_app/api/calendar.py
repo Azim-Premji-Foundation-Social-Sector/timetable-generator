@@ -128,7 +128,7 @@ def get_my_context(plan: str) -> dict:
 	me = frappe.get_all("TT Faculty", filters={"plan": plan, "user": user}, pluck="faculty_id", limit=1) or frappe.get_all(
 		"TT Faculty", filters={"plan": plan, "faculty_id": user.lower()}, pluck="faculty_id", limit=1
 	)
-	meetings = frappe.get_list("TT Meeting", filters={"plan": plan}, fields=["program_id", "term_id", "meeting_slots", "description", "attendee_type"], limit_page_length=0)
+	meetings = frappe.get_list("TT Meeting", filters={"plan": plan}, fields=["meeting_id", "term_id", "meeting_slots", "description", "attendee_type"], limit_page_length=0)
 	return {
 		"version": current_version(plan),
 		"me": {"kind": "faculty", "key": me[0]} if me else None,

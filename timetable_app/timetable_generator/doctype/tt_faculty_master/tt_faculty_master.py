@@ -3,7 +3,12 @@
 
 from frappe.model.document import Document
 
-from timetable_app.timetable_generator.utils import clean, ensure_same_campus, ensure_unique_in_campus
+from timetable_app.timetable_generator.utils import (
+	clean,
+	ensure_same_campus,
+	ensure_unique_in_campus,
+	normalise_list,
+)
 
 
 class TTFacultyMaster(Document):
@@ -11,5 +16,6 @@ class TTFacultyMaster(Document):
 		clean(self, "faculty_id", "faculty_name")
 		self.faculty_id = (self.faculty_id or "").lower()
 		self.faculty_name = self.faculty_name or self.faculty_id
+		normalise_list(self, "meeting_ids", upper=True)
 		ensure_same_campus(self, "school", "TT School")
 		ensure_unique_in_campus(self, "faculty_id", "Faculty member")

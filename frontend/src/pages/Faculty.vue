@@ -72,7 +72,7 @@ const columns = computed(() => [
   { key: 'faculty_name', label: 'Name', width: 13, sticky: true, class: 'font-medium text-ink-gray-9' },
   { key: 'faculty_id', label: 'Email (id)', width: 16, class: 'text-ink-gray-6', essential: true },
   ...week.value.days.map((d) => ({ key: d.toLowerCase(), label: d, width: 8.5, type: 'day', spd: week.value.slots_per_day, essential: true, sortable: false })),
-  { key: 'program_ids', label: 'Programmes', width: 8, type: 'chips', essential: true },
+  { key: 'program_ids', label: 'Meeting ID', width: 8, type: 'chips', essential: true },
   { key: 'evening', label: 'Evening?', width: 5.5, type: 'check' },
   { key: 'remarks', label: 'Remarks', width: 14 },
   { key: 'availability_checked', label: 'Availability', width: 7, essential: true },
@@ -81,12 +81,12 @@ const filters = computed(() => [
   pendingFilter.value,
   { key: 'availability_checked', label: 'Availability', options: [{ label: 'To check', value: 'todo' }, { label: 'Checked', value: 'done' }],
     match: (r, v) => (v === 'todo' ? !r.availability_checked : !!r.availability_checked) },
-  { key: 'program_ids', label: 'Programme', options: [...new Set(rows.value.flatMap((r) => splitList(r.program_ids)))].sort(), match: (r, v) => splitList(r.program_ids).includes(v) },
+  { key: 'program_ids', label: 'Meeting ID', options: [...new Set(rows.value.flatMap((r) => splitList(r.program_ids)))].sort(), match: (r, v) => splitList(r.program_ids).includes(v) },
 ])
 const fields = computed(() => [
   { group: 'Faculty member', fieldname: 'faculty_id', label: 'Faculty ID (email)', reqd: true, setOnly: true },
   { group: 'Faculty member', fieldname: 'faculty_name', label: 'Name' },
-  { group: 'Faculty member', fieldname: 'program_ids', label: 'Programmes', type: 'tags', case: 'upper', options: () => (plan.options.data?.programmes || []).map((p) => ({ label: p.program_name, value: p.program_id })), description: 'Used to apply programme meeting slots to the faculty free-day rule.' },
+  { group: 'Faculty member', fieldname: 'program_ids', label: 'Meeting ID', type: 'tags', case: 'upper', options: () => (plan.options.data?.programmes || []).map((p) => ({ label: `${p.meeting_id} · ${p.program_name}`, value: p.meeting_id })) },
   { group: 'Faculty member', fieldname: 'evening', label: 'Can teach evening classes', type: 'check' },
   // cells show slot numbers, not Busy / Free (APU feedback); filled = available. "Availability checked" is not on the form:
   // it still ticks itself on the server when a slot changes.

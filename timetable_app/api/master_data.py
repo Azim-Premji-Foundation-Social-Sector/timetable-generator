@@ -6,7 +6,6 @@ import frappe
 from frappe import _
 
 from timetable_app.api.common import check_plan, split_list
-from timetable_app.api.review import _hhmm
 
 # list key -> DocType, in the order the Master Data screen shows them
 MASTER_DOCTYPES = {
@@ -15,8 +14,9 @@ MASTER_DOCTYPES = {
 	"cohorts": "TT Cohort",
 	"rooms": "TT Room Master",
 	"faculty": "TT Faculty Master",
-	"slots": "TT Time Slot",
 }
+# TT Time Slot is no longer a Master Data list: slots are kept in each semester plan (Semester plan setup) and a new
+# plan starts from the campus's latest plan. Stored Time Slots stay as a fallback and are deleted with the campus.
 
 
 def _check_campus(campus: str):
@@ -44,22 +44,6 @@ def get_summary(campus: str | None = None) -> dict:
 	}
 
 
-@frappe.whitelist(methods=["GET"])
-def get_campus_slots(plan: str) -> dict:
-	"""The plan campus's Time Slots, and whether the plan's day already matches them (Term setup)."""
-	from timetable_app.api.common import check_plan
-	from timetable_app.timetable_generator.doctype.tt_plan.tt_plan import _clean_time, master_slots
-
-	check_plan(plan)
-	doc = frappe.get_doc("TT Plan", plan)
-	slots = master_slots(doc.campus)
-	mine = [
-		{"label": s.label, "start_time": _clean_time(s.start_time, s.label), "end_time": _clean_time(s.end_time, s.label), "regular": 1 if s.regular else 0}
-		for s in sorted(doc.slots, key=lambda r: r.slot_index)
-	]
-	return {"campus": doc.campus, "slots": slots, "same": bool(slots) and slots == mine}
-
-
 @frappe.whitelist(methods=["POST"])
 def copy_from_plan(plan: str, campus: str) -> dict:
 	"""Fill the campus master lists from a plan's data. Records that already exist are left as they are."""
@@ -85,14 +69,14 @@ def copy_from_plan(plan: str, campus: str) -> dict:
 	def get(dt, fields):
 		return frappe.get_list(dt, filters={"plan": plan}, fields=fields, limit_page_length=0)
 
-	programmes = get("TT Programme", ["program_id", "program_name", "school"])
+	programmes = get("TT Programme", ["meeting_id", "program_name", "school"])
 	sections = get("TT Section", ["school", "required_cohorts", "optional_cohorts"])
 
 	schools = {}
 	for code in sorted({(r.school or "").strip().upper() for r in [*programmes, *sections]} - {""}):
 		schools[code] = add("schools", "school_code", {"school_code": code, "school_name": code})
 	for p in programmes:
-		add("programmes", "program_id", {"program_id": p.program_id.upper(), "program_name": p.program_name,
+		add("programmes", "meeting_id", {"meeting_id": p.meeting_id.upper(), "program_name": p.program_name,
 										 "school": schools.get((p.school or "").strip().upper())})  # fmt: skip
 	cohorts = set()
 	for s in sections:
@@ -103,16 +87,13 @@ def copy_from_plan(plan: str, campus: str) -> dict:
 	for r in get("TT Room", ["room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts", "lab_layouts"]):
 		add("rooms", "room_id", {k: r[k] for k in ("room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts", "lab_layouts")})
 	skipped = []
-	for f in get("TT Faculty", ["faculty_id", "faculty_name", "user"]):
+	for f in get("TT Faculty", ["faculty_id", "faculty_name", "user", "program_ids"]):
 		fid = (f.faculty_id or "").strip().lower()
 		# Faculty Master holds real email addresses: placeholders such as "new hire (media)@..." are left out and listed
 		if not frappe.utils.validate_email_address(fid):
 			skipped.append(fid)
 			continue
-		add("faculty", "faculty_id", {"faculty_id": fid, "faculty_name": f.faculty_name, "user": f.user})
-	for s in frappe.get_doc("TT Plan", plan).slots:
-		add("slots", "slot_index", {"slot_index": s.slot_index, "label": s.label, "regular": s.regular,
-									"start_time": _hhmm(s.start_time) or None, "end_time": _hhmm(s.end_time) or None})  # fmt: skip
+		add("faculty", "faculty_id", {"faculty_id": fid, "faculty_name": f.faculty_name, "user": f.user, "meeting_ids": f.program_ids})
 	return {"created": created, "existing": existing, "skipped_faculty": sorted(set(skipped))}
 
 

@@ -162,7 +162,7 @@ def import_workbook(plan: str, file_url: str, import_timetable: int = 0) -> dict
 		pid = col(r, "program_id").upper()
 		if pid and pid not in seen:
 			seen.add(pid)
-			insert("TT Programme", {"program_id": pid, "program_name": col(r, "program_name") or pid}, pid)
+			insert("TT Programme", {"meeting_id": pid, "program_name": col(r, "program_name") or pid}, pid)
 	seen = set()
 	for r in rows.get("Terms", []):
 		tid = col(r, "term_id").upper()
@@ -203,7 +203,7 @@ def import_workbook(plan: str, file_url: str, import_timetable: int = 0) -> dict
 	for r in rows.get("Meeting Slots", []):
 		pid = col(r, "program_id")
 		if pid:
-			insert("TT Meeting", {"program_id": pid, "term_id": col(r, "term_id") or "FULL", "meeting_slots": col(r, "meeting_slots"),
+			insert("TT Meeting", {"meeting_id": pid, "term_id": col(r, "term_id") or "FULL", "meeting_slots": col(r, "meeting_slots"),
 								  "attendee_type": col(r, "attendee_type").upper().replace(" ", "_") or "BOTH"}, pid)  # fmt: skip
 	seen = set()
 	for r in rows.get("Sections", []):
@@ -444,7 +444,7 @@ def get_options(plan: str) -> dict:
 		buildings_layouts["layouts"].update(split_list(r.layouts or "", upper=True))
 		buildings_layouts["lab_layouts"].update(split_list(r.lab_layouts or "", upper=True))
 	return {
-		"programmes": frappe.get_all("TT Programme", filters={"plan": plan}, fields=["program_id", "program_name", "school"], order_by="program_id asc", limit_page_length=0),
+		"programmes": frappe.get_all("TT Programme", filters={"plan": plan}, fields=["meeting_id", "program_name", "school"], order_by="meeting_id asc", limit_page_length=0),
 		# schools of the courses using each category, for school-scoped editing in the UI (school_scope.py decides)
 		"category_schools": _category_schools(plan),
 		"terms": frappe.get_all("TT Term", filters={"plan": plan}, fields=["term_id", "start_date", "end_date"], order_by="start_date asc", limit_page_length=0),

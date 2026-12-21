@@ -121,7 +121,7 @@ test('Programmes: add, refuse a duplicate ID, edit and delete; the table fills i
 test('a Viewer sees both lists read-only', async ({ browser }) => {
   test.skip(!process.env.E2E_VIEWER_USER, 'set E2E_VIEWER_USER / E2E_VIEWER_PASSWORD')
   await call(page, 'frappe.client.insert', { doc: { doctype: 'TT Term', plan, term_id: 'V1', start_date: '2027-01-04', end_date: '2027-02-26' } })
-  await call(page, 'frappe.client.insert', { doc: { doctype: 'TT Programme', plan, program_id: 'VP', program_name: 'Viewer prog' } })
+  await call(page, 'frappe.client.insert', { doc: { doctype: 'TT Programme', plan, meeting_id: 'VP', program_name: 'Viewer prog' } })
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
   const viewer = await ctx.newPage()
   const r = await viewer.request.post('/api/method/login', { form: { usr: process.env.E2E_VIEWER_USER, pwd: process.env.E2E_VIEWER_PASSWORD } })

@@ -74,7 +74,7 @@ def create_missing_faculty(section) -> list[str]:
 	campus = frappe.db.get_value("TT Plan", section.plan, "campus")
 	master = {
 		(m.faculty_id or "").lower(): m
-		for m in frappe.get_all("TT Faculty Master", filters={"campus": campus, "faculty_id": ("in", ids)}, fields=["faculty_id", "faculty_name"])
+		for m in frappe.get_all("TT Faculty Master", filters={"campus": campus, "faculty_id": ("in", ids)}, fields=["faculty_id", "faculty_name", "meeting_ids"])
 	} if campus else {}  # fmt: skip
 	created = []
 	for fid in ids:
@@ -86,7 +86,8 @@ def create_missing_faculty(section) -> list[str]:
 			"plan": section.plan,
 			"faculty_id": fid,
 			"faculty_name": (m.faculty_name if m else "") or name_from_email(fid),
-			"program_ids": section.program_ids,
+			# the person's Meeting IDs from Faculty Master, else the course's
+			"program_ids": (m.meeting_ids if m else "") or section.program_ids,
 			"remarks": _("Added automatically from course {0}; all slots free until edited.").format(section.course_code),
 			**{d: ("ALL" if d in teaching else "NONE") for d in DAY_FIELDS},
 		})  # fmt: skip

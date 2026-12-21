@@ -5,7 +5,7 @@
 
 | Field | Label | Notes |
 |---|---|---|
-| `program_id` | **Meeting ID** | Required, unique on the campus. The value the Course Plan's `meeting_id` and Meeting Slots use. |
+| `meeting_id` | **Meeting ID** | Required, unique on the campus. The value the Course Plan's `meeting_id` and Meeting Slots use. |
 | `program_name` | Programme name | |
 | `disabled` | Disabled | |
 
@@ -13,6 +13,7 @@
   kept, and a programme's school still decides which school users may edit it and its cohorts
   ([school scope](../../timetable_app/school_scope.py)). A programme added without a school can be edited only by the
   programme office.
-- The label is "Meeting ID" in the app and in Desk; the database field is still `program_id`.
+- The field is `meeting_id` (was `program_id` until 2026-12-21) on TT Programme Master, TT Programme and TT Meeting.
+  Patch `v1_0.program_id_to_meeting_id` copied the old values. The Course Plan list field `program_ids` keeps its name.
 - No intro text, no Upload Excel and no Copy from a semester plan on this list (see [Upload Excel](upload.md)).
 - Excel: sheet `Programmes`, column `meeting_id` (`program_id` is still read).

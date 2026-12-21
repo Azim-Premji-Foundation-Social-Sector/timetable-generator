@@ -45,7 +45,7 @@ class CoursePlanUpload(unittest.TestCase):
 		school = {}
 		for code in ("ZA", "ZB"):
 			school[code] = frappe.get_doc({"doctype": "TT School", "campus": self.campus, "school_code": code, "school_name": code}).insert().name
-		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "program_id": "PA", "program_name": "Programme A", "school": school["ZA"]}).insert()
+		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "PA", "program_name": "Programme A", "school": school["ZA"]}).insert()
 		frappe.get_doc({"doctype": "TT Room Master", "campus": self.campus, "room_id": "R1", "room_name": "Room 1", "room_type": "CLASSROOM", "capacity": 40}).insert()
 		frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "ann.lee@example.edu", "faculty_name": "Dr Ann Lee"}).insert()
 		self.plan = frappe.get_doc({"doctype": "TT Plan", "plan_name": f"_TT Plan {h}", "campus": self.campus}).insert().name
@@ -120,7 +120,7 @@ class CoursePlanUpload(unittest.TestCase):
 		self.assertEqual(res["skipped"], [])
 		self.assertEqual(res["counts"]["Course_Plan added"], 2)
 		self.assertEqual(res["counts"]["Categories added"], 1)
-		self.assertEqual(frappe.db.get_value("TT Programme", {"plan": self.plan, "program_id": "PA"}, ["program_name", "school"]), ("Programme A", "ZA"))
+		self.assertEqual(frappe.db.get_value("TT Programme", {"plan": self.plan, "meeting_id": "PA"}, ["program_name", "school"]), ("Programme A", "ZA"))
 		self.assertTrue(frappe.db.exists("TT Room", {"plan": self.plan, "room_id": "R1", "capacity": 40}))
 		fac = frappe.db.get_value("TT Faculty", {"plan": self.plan, "faculty_id": "ann.lee@example.edu"}, ["faculty_name", "evening"])
 		self.assertEqual(tuple(fac), ("Dr Ann Lee", 0))  # name from Master Data; evening is set per plan

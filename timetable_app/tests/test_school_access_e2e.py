@@ -122,7 +122,7 @@ class SchoolAccessEndToEnd(unittest.TestCase):
 			{
 				"doctype": "TT Programme Master",
 				"campus": self.campus,
-				"program_id": "MA",
+				"meeting_id": "MA",
 				"school": self.school[self.A],
 			}
 		).insert()
@@ -132,7 +132,7 @@ class SchoolAccessEndToEnd(unittest.TestCase):
 				{
 					"doctype": "TT Programme Master",
 					"campus": self.campus,
-					"program_id": "MB",
+					"meeting_id": "MB",
 					"school": self.school[self.B],
 				}
 			).insert,

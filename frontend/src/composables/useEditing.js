@@ -15,7 +15,7 @@ export function useEditing(doctype = null) {
   const canEdit = computed(() => open.value && (session.is_manager || (!!doctype && !!access.value && mine.value.size > 0 && (session.write_doctypes || []).includes(doctype))))
   const slots = computed(() => plan.overview.data?.slots || [])
 
-  const progSchool = computed(() => Object.fromEntries((plan.options.data?.programmes || []).map((p) => [p.program_id, (p.school || '').toUpperCase()])))
+  const progSchool = computed(() => Object.fromEntries((plan.options.data?.programmes || []).map((p) => [p.meeting_id, (p.school || '').toUpperCase()])))
   const up = (v) => (v || '').trim().toUpperCase()
   function schoolsOf(row) {
     if (!row) return { schools: [], anyOf: false }
@@ -26,7 +26,7 @@ export function useEditing(doctype = null) {
       case 'TT Category':
         return { schools: plan.options.data?.category_schools?.[row.category_id] || [], anyOf: false, unusedOk: true }
       case 'TT Meeting':
-        return { schools: splitList(row.program_id).map((p) => progSchool.value[p]).filter(Boolean), anyOf: false }
+        return { schools: splitList(row.meeting_id).map((p) => progSchool.value[p]).filter(Boolean), anyOf: false }
       case 'TT Faculty':
         return { schools: splitList(row.program_ids).map((p) => progSchool.value[p]).filter(Boolean), anyOf: true }
       default:

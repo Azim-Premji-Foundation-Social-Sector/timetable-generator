@@ -69,7 +69,7 @@ def load_masters(campus: str | None) -> Masters | None:
 		for r in frappe.get_all("TT Room Master", filters={"campus": name, "disabled": 0},
 								fields=["room_id", "room_type", "capacity", "building", "lab_type", "layouts", "lab_layouts"], limit_page_length=0)
 	]  # fmt: skip
-	return Masters(name, codes("TT School", "school_code"), codes("TT Programme Master", "program_id"), codes("TT Cohort", "cohort_id"), rooms)
+	return Masters(name, codes("TT School", "school_code"), codes("TT Programme Master", "meeting_id"), codes("TT Cohort", "cohort_id"), rooms)
 
 
 def _sid(r) -> str:

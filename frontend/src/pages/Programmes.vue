@@ -6,7 +6,7 @@
     <PageIntro title="Programmes" icon="lucide-graduation-cap" />
     <ErrorMessage v-if="list.list.error" :message="errorMessage(list.list.error)" />
     <DataTable table-key="programmes" :columns="columns" :rows="list.data || []" :loading="list.list.loading"
-      :search-keys="['program_id', 'program_name', 'school']" @row-click="edit" />
+      :search-keys="['meeting_id', 'program_name', 'school']" @row-click="edit" />
   </div>
   <RecordDialog v-model:open="open" doctype="TT Programme" label="programme" :plan="plan.name" :record="current" size="lg" :wide="false" :readonly="!canEdit"
     :fields="fields" @saved="saved" @deleted="saved" />
@@ -26,14 +26,14 @@ import { errorMessage } from '@/utils/api'
 
 const plan = usePlan()
 const { canEdit } = useEditing() // programme office, while the plan is open (as on Semester plan setup before)
-const list = useRecords('TT Programme', ['program_id', 'program_name', 'school'], 'program_id asc')
+const list = useRecords('TT Programme', ['meeting_id', 'program_name', 'school'], 'meeting_id asc')
 const columns = [
-  { key: 'program_id', label: 'Meeting ID', width: 10, sticky: true, class: 'font-medium text-ink-gray-9' },
+  { key: 'meeting_id', label: 'Meeting ID', width: 10, sticky: true, class: 'font-medium text-ink-gray-9' },
   { key: 'program_name', label: 'Name', width: 22 },
   { key: 'school', label: 'School', width: 10 },
 ]
 const fields = [
-  { fieldname: 'program_id', label: 'Meeting ID', reqd: true, setOnly: true },
+  { fieldname: 'meeting_id', label: 'Meeting ID', reqd: true, setOnly: true },
   { fieldname: 'program_name', label: 'Name' },
   { fieldname: 'school', label: 'School' },
 ]

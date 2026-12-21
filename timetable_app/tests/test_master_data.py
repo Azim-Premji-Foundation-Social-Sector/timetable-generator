@@ -45,13 +45,13 @@ class MasterData(unittest.TestCase):
 	def test_link_must_be_same_campus(self):
 		s = self._school(campus=self.other)
 		with self.assertRaises(frappe.ValidationError):
-			frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "program_id": "madev", "school": s.name}).insert()
+			frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "madev", "school": s.name}).insert()
 
 	def test_cohort_fetches_school(self):
 		s = self._school()
-		p = frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "program_id": "madev", "school": s.name}).insert()
+		p = frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "madev", "school": s.name}).insert()
 		c = frappe.get_doc({"doctype": "TT Cohort", "campus": self.campus, "cohort_id": "madev26", "programme": p.name}).insert()
-		self.assertEqual((p.program_id, c.cohort_id, c.school), ("MADEV", "MADEV26", s.name))
+		self.assertEqual((p.meeting_id, c.cohort_id, c.school), ("MADEV", "MADEV26", s.name))
 
 	def test_slot_times(self):
 		doc = {"doctype": "TT Time Slot", "campus": self.campus, "slot_index": 1}
@@ -94,7 +94,8 @@ class MasterData(unittest.TestCase):
 		f = frappe.get_doc({"doctype": "File", "file_name": "tt_md.xlsx", "content": _workbook_bytes(), "is_private": 1}).insert()
 		data_io.import_workbook(plan, f.file_url)
 		first = master_data.copy_from_plan(plan, self.campus)
-		self.assertTrue(all(first["created"][k] > 0 for k in ("programmes", "cohorts", "rooms", "faculty", "slots")), first)
+		self.assertTrue(all(first["created"][k] > 0 for k in ("programmes", "cohorts", "rooms", "faculty")), first)
+		self.assertNotIn("slots", first["created"])  # slots stay in the semester plan
 		self.assertFalse(any(first["existing"].values()), first)
 		again = master_data.copy_from_plan(plan, self.campus)  # safe to run twice
 		self.assertFalse(any(again["created"].values()), again)
@@ -105,7 +106,7 @@ class MasterData(unittest.TestCase):
 		from timetable_app.api import master_data
 
 		s = self._school()
-		p = frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "program_id": "madev", "school": s.name}).insert()
+		p = frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "madev", "school": s.name}).insert()
 		frappe.get_doc({"doctype": "TT Cohort", "campus": self.campus, "cohort_id": "madev26", "programme": p.name}).insert()
 		frappe.get_doc({"doctype": "TT Time Slot", "campus": self.campus, "slot_index": 1, "start_time": "9:00", "end_time": "10:00"}).insert()
 		other_school = self._school(campus=self.other)
@@ -168,7 +169,8 @@ class MasterData(unittest.TestCase):
 			"Programmes": (["program_id", "program_name", "school_code", "level"], [["madev", "MA Development", "SOD", "pg"]]),
 			"Cohorts": (["cohort_id", "program_id", "intake_year"], [["madev26", "MADEV", 2026]]),  # intake_year: old column, ignored
 			"Rooms": (["room_id", "room_name", "room_type", "capacity"], [["B3-1-08", "Hampi 108", "classroom", 50]]),
-			"Faculty": (["faculty_id", "faculty_name", "school_code", "evening", "department"], [["Jane.Doe@apu.edu.in", "Jane Doe", "sod", "yes", "Economics"]]),  # evening, department: old columns, ignored
+			# school_code, evening, department: old columns, ignored
+			"Faculty": (["faculty_id", "faculty_name", "meeting_id", "school_code", "evening", "department"], [["Jane.Doe@apu.edu.in", "Jane Doe", "madev, ug", "sod", "yes", "Economics"]]),
 			"Slots": (["slot_index", "label", "start_time", "end_time", "regular"], [[1, "Slot 1", datetime.time(8, 30), "10:30", 1]]),
 		}
 
@@ -183,13 +185,13 @@ class MasterData(unittest.TestCase):
 		self.assertEqual(res["total_errors"], 0, res["errors"])
 		self.assertEqual(sum(res["created"].values()), 6)
 		school = frappe.db.get_value("TT School", {"campus": self.campus, "school_code": "SOD"}, "name")
-		prog = frappe.get_value("TT Programme Master", {"campus": self.campus, "program_id": "MADEV"}, ["school", "level"], as_dict=True)
+		prog = frappe.get_value("TT Programme Master", {"campus": self.campus, "meeting_id": "MADEV"}, ["school", "level"], as_dict=True)
 		self.assertEqual((prog.school, prog.level), (school, "PG"))
 		cohort = frappe.get_value("TT Cohort", {"campus": self.campus, "cohort_id": "MADEV26"}, ["school"], as_dict=True)
 		self.assertEqual(cohort.school, school)
 		self.assertFalse(frappe.get_meta("TT Cohort").has_field("intake_year"))  # removed from cohorts
-		fac = frappe.get_value("TT Faculty Master", {"campus": self.campus}, ["faculty_id", "school"], as_dict=True)
-		self.assertEqual((fac.faculty_id, fac.school), ("jane.doe@apu.edu.in", school))
+		fac = frappe.get_value("TT Faculty Master", {"campus": self.campus}, ["faculty_id", "meeting_ids", "school"], as_dict=True)
+		self.assertEqual((fac.faculty_id, fac.meeting_ids, fac.school), ("jane.doe@apu.edu.in", "MADEV, UG", None))
 		meta = frappe.get_meta("TT Faculty Master")
 		self.assertFalse(meta.has_field("department") or meta.has_field("evening"))  # removed from faculty
 		self.assertEqual(str(frappe.db.get_value("TT Time Slot", {"campus": self.campus, "slot_index": 1}, "start_time")), "8:30:00")
@@ -257,6 +259,51 @@ class MasterData(unittest.TestCase):
 		self.assertIn("room_layout", header)
 		self.assertIn("lab_layout", header)
 
+	def test_faculty_added_from_a_course_takes_master_meeting_ids(self):
+		from timetable_app.api import data_io
+
+		frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "a@apu.edu.in", "meeting_ids": "madev"}).insert()
+		plan = data_io.create_plan(f"_TT Test {frappe.generate_hash(length=6)}", campus=self.campus)
+		frappe.get_doc({"doctype": "TT Section", "plan": plan, "course_code": "C1", "theory_durations": "1",
+						"faculty_ids": "a@apu.edu.in, b@apu.edu.in", "program_ids": "UG"}).insert()  # fmt: skip
+		got = dict(frappe.get_all("TT Faculty", filters={"plan": plan}, fields=["faculty_id", "program_ids"], as_list=True))
+		self.assertEqual(got, {"a@apu.edu.in": "MADEV", "b@apu.edu.in": "UG"})  # master's Meeting ID, else the course's
+
+	def test_upload_one_list_at_a_time(self):
+		from timetable_app.api import master_upload
+
+		url = self._file(self._good_sheets())
+		pv = master_upload.preview(self.campus, url, lists="faculty")
+		self.assertEqual(list(pv["lists"]), ["faculty"])
+		res = master_upload.import_file(self.campus, url, lists="faculty")
+		self.assertEqual(res["created"], {"faculty": 1})
+		self.assertFalse(frappe.db.exists("TT School", {"campus": self.campus}))  # other sheets left alone
+		with self.assertRaises(frappe.ValidationError):
+			master_upload.preview(self.campus, url, lists="nonsense")
+		master_upload.download_template(lists="faculty")
+		import io
+
+		import openpyxl
+
+		wb = openpyxl.load_workbook(io.BytesIO(frappe.local.response.filecontent), read_only=True)
+		self.assertEqual(wb.sheetnames, ["Faculty"])
+		self.assertEqual([c.value for c in next(wb["Faculty"].iter_rows(max_row=1))], ["faculty_id", "faculty_name", "meeting_id", "disabled"])
+		self.assertEqual(frappe.local.response.filename, "faculty_template.xlsx")
+
+	def test_program_id_patch_copies_old_values_once(self):
+		from timetable_app.patches.v1_0.program_id_to_meeting_id import execute
+
+		s = frappe.get_doc({"doctype": "TT School", "campus": self.campus, "school_code": "SOD"}).insert()
+		old = frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "OLDP", "school": s.name}).insert()
+		kept = frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "NEWP", "school": s.name}).insert()
+		# a row from before the rename: value only in the old column; one already renamed keeps its new value
+		frappe.db.sql("update `tabTT Programme Master` set program_id='OLDP', meeting_id=NULL where name=%s", old.name)
+		frappe.db.sql("update `tabTT Programme Master` set program_id='STALE' where name=%s", kept.name)
+		execute()
+		execute()  # safe to run twice
+		self.assertEqual(frappe.db.get_value("TT Programme Master", old.name, "meeting_id"), "OLDP")
+		self.assertEqual(frappe.db.get_value("TT Programme Master", kept.name, "meeting_id"), "NEWP")
+
 	def test_template_uses_meeting_id_and_examples_fit_their_columns(self):
 		import io
 
@@ -321,23 +368,24 @@ class PlanSlotsFromMaster(unittest.TestCase):
 		return [(s.label, str(s.start_time), s.regular) for s in sorted(frappe.get_doc("TT Plan", plan).slots, key=lambda r: r.slot_index)]
 
 	def test_new_plan_takes_master_slots(self):
-		from timetable_app.api import master_data
-
 		plan = self._plan(self.campus)
 		self.assertEqual(self._slots(plan), [("Morning", "9:00:00", 1), ("Midday", "11:15:00", 1), ("Late", "17:00:00", 0)])
-		self.assertTrue(master_data.get_campus_slots(plan)["same"])
+
+	def test_new_plan_takes_the_latest_plans_slots(self):
+		# slots are kept in the semester plan, not Master Data: the next plan starts from the campus's latest plan
+		first = self._plan(self.campus)
+		doc = frappe.get_doc("TT Plan", first)
+		doc.append("slots", {"slot_index": len(doc.slots), "label": "Evening", "start_time": "18:00:00", "end_time": "19:00:00", "regular": 0})
+		doc.save()
+		second = self._plan(self.campus)
+		self.assertEqual([s[0] for s in self._slots(second)], ["Morning", "Midday", "Late", "Evening"])
 
 	def test_fallbacks(self):
-		from timetable_app.api import master_data
-
 		self.assertEqual(len(self._slots(self._plan(self.bare))), 6)  # built-in day when the campus has no Time Slots
 		self.assertEqual(len(self._slots(self._plan(None))), 6)
 		source = self._plan(self.bare)
 		copy = self._plan(self.campus, copy_from=source)
 		self.assertEqual(len(self._slots(copy)), 6)  # a copy keeps its source's slots (copied data refers to them)
-		info = master_data.get_campus_slots(copy)
-		self.assertFalse(info["same"])
-		self.assertEqual(len(info["slots"]), 3)
 
 	def test_switching_to_master_slots_keeps_slot_choices(self):
 		from timetable_app.timetable_generator.doctype.tt_plan.tt_plan import master_slots

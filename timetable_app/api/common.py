@@ -80,8 +80,8 @@ def plan_rows(plan: str) -> dict[str, list[dict]]:
 	"""The plan's data in the workbook row format understood by ScenarioBuilder."""
 	rows: dict[str, list[dict]] = {}
 	rows["Programs"] = [
-		{"program_id": p.program_id, "program_name": p.program_name}
-		for p in _all("TT Programme", plan, ["program_id", "program_name"])
+		{"program_id": p.meeting_id, "program_name": p.program_name}
+		for p in _all("TT Programme", plan, ["meeting_id", "program_name"])
 	]
 	rows["Terms"] = [
 		{"term_id": t.term_id, "start_date": t.start_date, "end_date": t.end_date}
@@ -103,8 +103,8 @@ def plan_rows(plan: str) -> dict[str, list[dict]]:
 		for f in _all("TT Faculty", plan, ["faculty_id", "faculty_name", "program_ids", "evening", "remarks", *DAY_FIELDS])
 	]  # fmt: skip
 	rows["Meeting Slots"] = [
-		{"program_id": m.program_id, "term_id": m.term_id, "meeting_slots": m.meeting_slots, "attendee_type": m.attendee_type}
-		for m in _all("TT Meeting", plan, ["program_id", "term_id", "meeting_slots", "attendee_type"])
+		{"program_id": m.meeting_id, "term_id": m.term_id, "meeting_slots": m.meeting_slots, "attendee_type": m.attendee_type}
+		for m in _all("TT Meeting", plan, ["meeting_id", "term_id", "meeting_slots", "attendee_type"])
 	]
 	rows["Sections"] = [section_row(s) for s in _all("TT Section", plan, SECTION_FIELDS, order_by="course_code asc, section_number asc")]
 	return rows

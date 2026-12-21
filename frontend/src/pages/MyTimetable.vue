@@ -41,7 +41,7 @@
           <section v-if="meetings.length" class="tt-card !gap-2">
             <h2 class="text-[15px] font-semibold">Programme meetings</h2>
             <ul class="flex flex-col gap-1.5 text-[13.5px]">
-              <li v-for="(m, i) in meetings" :key="i"><b>{{ m.program_id }}</b> · {{ m.description || 'Meeting' }}<br /><span class="text-[var(--tt-muted)]">{{ meetingSlots(m) }}</span></li>
+              <li v-for="(m, i) in meetings" :key="i"><b>{{ m.meeting_id }}</b> · {{ m.description || 'Meeting' }}<br /><span class="text-[var(--tt-muted)]">{{ meetingSlots(m) }}</span></li>
             </ul>
           </section>
         </aside>
@@ -100,7 +100,7 @@ const valueOptions = computed(() => {
 })
 const shown = computed(() => (value.value ? filterEntries(data.value?.entries || [], view.value, value.value, null) : []))
 const programmes = computed(() => new Set(shown.value.flatMap((e) => e.program_ids)))
-const meetings = computed(() => (ctx.data?.meetings || []).filter((m) => programmes.value.has((m.program_id || '').toUpperCase())))
+const meetings = computed(() => (ctx.data?.meetings || []).filter((m) => programmes.value.has((m.meeting_id || '').toUpperCase())))
 const meetingSlots = (m) =>
   parseIntsList(m.meeting_slots).map((n) => slotName(n, data.value.slots, data.value.week.slots_per_day, data.value.week.days)).join(', ')
 const parseIntsList = (v) => splitList(v).map((x) => parseInt(x, 10)).filter((x) => !Number.isNaN(x))

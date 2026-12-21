@@ -31,7 +31,7 @@ class SchoolScope(unittest.TestCase):
 			self.school[code] = frappe.get_doc({"doctype": "TT School", "campus": self.campus, "school_code": code, "school_name": code}).insert().name
 		self.plan = frappe.get_doc({"doctype": "TT Plan", "plan_name": f"_TT Plan {h}", "campus": self.campus}).insert().name
 		for code in (self.A, self.B):
-			self._ins("TT Programme", program_id=f"P{code}", school=code)
+			self._ins("TT Programme", meeting_id=f"P{code}", school=code)
 		self.sec = {code: self._ins("TT Section", course_code=f"C{code}", school=code, category=f"CAT{code}") for code in (self.A, self.B)}
 		self.user = frappe.get_doc({"doctype": "User", "email": f"school-{h.lower()}@example.com", "first_name": "School", "send_welcome_email": 0}).insert()
 		self.user.add_roles("Timetable Viewer", "PC_RW", "PO_RO")
@@ -101,17 +101,17 @@ class SchoolScope(unittest.TestCase):
 		self.as_user()
 		self.assertRaises(frappe.PermissionError, self._save, "TT Category", cat_b, category_name="x")
 		self._ins("TT Category", category_id="UNUSED")  # no course uses it yet
-		self._ins("TT Meeting", program_id=f"P{self.A}")
-		self.assertRaises(frappe.PermissionError, self._ins, "TT Meeting", program_id=f"P{self.B}")
+		self._ins("TT Meeting", meeting_id=f"P{self.A}")
+		self.assertRaises(frappe.PermissionError, self._ins, "TT Meeting", meeting_id=f"P{self.B}")
 		self._ins("TT Faculty", faculty_id="F1", program_ids=f"P{self.A}, P{self.B}")  # teaches in both: allowed
 		self.assertRaises(frappe.PermissionError, self._ins, "TT Faculty", faculty_id="F2", program_ids=f"P{self.B}")
 
 	def test_master_data_by_school(self):
 		self.as_user()
-		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "program_id": "MA", "school": self.school[self.A]}).insert(ignore_permissions=True)
+		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "MA", "school": self.school[self.A]}).insert(ignore_permissions=True)
 		self.assertRaises(
 			frappe.PermissionError,
-			frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "program_id": "MB", "school": self.school[self.B]}).insert,
+			frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "MB", "school": self.school[self.B]}).insert,
 			ignore_permissions=True,
 		)
 

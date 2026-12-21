@@ -7,7 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "campus",
-  "program_id",
+  "meeting_id",
   "program_name",
   "school",
   "level",
@@ -26,7 +26,7 @@
    "search_index": 1
   },
   {
-   "fieldname": "program_id",
+   "fieldname": "meeting_id",
    "fieldtype": "Data",
    "idx": 2,
    "in_list_view": 1,
@@ -67,7 +67,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-21 14:00:00.000000",
+ "modified": "2026-12-21 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timetable Generator",
  "name": "TT Programme Master",
@@ -144,7 +144,7 @@
   }
  ],
  "row_format": "Dynamic",
- "search_fields": "program_id,program_name",
+ "search_fields": "meeting_id,program_name",
  "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",

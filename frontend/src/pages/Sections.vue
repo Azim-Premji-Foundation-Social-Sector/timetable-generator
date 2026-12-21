@@ -102,7 +102,7 @@ const fields = computed(() => [
   { group: 'Course', fieldname: 'course_name', label: 'Course title', full: true },
   { group: 'Course', fieldname: 'category', label: 'Category', type: 'select', reqd: true, options: (opt.value.categories || []).map((c) => ({ label: `${c.category_name} (${c.choice_type})`, value: c.category_id })) },
   { group: 'Course', fieldname: 'term_id', label: 'Term', type: 'select', options: [{ label: 'Whole semester', value: 'FULL' }, ...(opt.value.terms || []).map((t) => ({ label: t.term_id, value: t.term_id }))] },
-  { group: 'Course', fieldname: 'program_ids', label: 'Meeting ID', type: 'tags', case: 'upper', options: () => (opt.value.programmes || []).map((p) => ({ label: p.program_name, value: p.program_id })) },
+  { group: 'Course', fieldname: 'program_ids', label: 'Meeting ID', type: 'tags', case: 'upper', options: () => (opt.value.programmes || []).map((p) => ({ label: p.program_name, value: p.meeting_id })) },
   { group: 'Course', fieldname: 'school', label: 'School' },
   { group: 'Course', fieldname: 'credits', label: 'Credits', type: 'float' },
   { group: 'Course', fieldname: 'group_name', label: 'Group' },

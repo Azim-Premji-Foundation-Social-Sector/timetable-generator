@@ -8,8 +8,8 @@ from timetable_app.timetable_generator.utils import clean, ensure_same_campus, e
 
 class TTProgrammeMaster(Document):
 	def validate(self):
-		clean(self, "program_id", "program_name")
-		self.program_id = (self.program_id or "").upper()
-		self.program_name = self.program_name or self.program_id
+		clean(self, "meeting_id", "program_name")
+		self.meeting_id = (self.meeting_id or "").upper()
+		self.program_name = self.program_name or self.meeting_id
 		ensure_same_campus(self, "school", "TT School")
-		ensure_unique_in_campus(self, "program_id", "Programme")
+		ensure_unique_in_campus(self, "meeting_id", "Programme")

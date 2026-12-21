@@ -29,7 +29,7 @@ class MakerChecker(unittest.TestCase):
 		self.school = frappe.get_doc({"doctype": "TT School", "campus": campus, "school_code": self.S, "school_name": self.S}).insert().name
 		frappe.get_doc({"doctype": "TT Room Master", "campus": campus, "room_id": "R1", "room_name": "Room 1", "room_type": "CLASSROOM", "capacity": 60}).insert()
 		self.plan = frappe.get_doc({"doctype": "TT Plan", "plan_name": f"_TT Plan {h}", "campus": campus}).insert().name
-		frappe.get_doc({"doctype": "TT Programme", "plan": self.plan, "program_id": "PA", "school": self.S}).insert()
+		frappe.get_doc({"doctype": "TT Programme", "plan": self.plan, "meeting_id": "PA", "school": self.S}).insert()
 		self.sec = self._ins("TT Section", course_code="C1", course_name="Old title", school=self.S)
 		self.cat = self._ins("TT Category", category_id="CORE", choice_type="NONE")
 		frappe.db.set_value("TT Plan", self.plan, "require_verification", 1)  # after the initial upload

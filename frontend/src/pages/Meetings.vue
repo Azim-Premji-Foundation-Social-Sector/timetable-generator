@@ -5,7 +5,7 @@
   <div class="tt-page space-y-4">
     <PageIntro title="Meeting Slots" />
     <PendingNote :count="pendingCount" />
-    <DataTable :pending="pending" table-key="meetings" :columns="columns" :rows="rows" :loading="list.list.loading" :search-keys="['program_id', 'term_id']" :filters="[pendingFilter]" @row-click="edit">
+    <DataTable :pending="pending" table-key="meetings" :columns="columns" :rows="rows" :loading="list.list.loading" :search-keys="['meeting_id', 'term_id']" :filters="[pendingFilter]" @row-click="edit">
       <template #cell-meeting_slots="{ value }">
         <div class="flex flex-wrap gap-1">
           <span v-for="s in parseInts(value)" :key="s" class="rounded bg-surface-gray-2 px-1.5 py-0.5 text-xs">{{ slotName(s, slots, week.slots_per_day, week.days) }}</span>
@@ -39,19 +39,19 @@ const { canEdit, canEditRow, slots } = useEditing('TT Meeting')
 const week = useWeek()
 // attendee_type values as in the Meeting Slots sheet (APU workflow doc)
 const ATTENDEE = [['STUDENT_ONLY', 'Students only'], ['FACULTY_ONLY', 'Faculty only'], ['BOTH', 'Students and faculty']]
-const list = useRecords('TT Meeting', ['program_id', 'term_id', 'attendee_type', 'meeting_slots'], 'program_id asc')
+const list = useRecords('TT Meeting', ['meeting_id', 'term_id', 'attendee_type', 'meeting_slots'], 'meeting_id asc')
 const rows = computed(() => list.data || [])
 const opt = computed(() => plan.options.data || {})
 // The workbook's Meeting Slots sheet, in the same order; headings in capitals, no Description in the table or form (APU feedback).
-// program_id is shown as MEETING_ID: it is what a section's meeting_id on the Course Plan matches.
+// MEETING_ID is what a section's meeting_id on the Course Plan matches.
 const columns = [
-  { key: 'program_id', label: 'MEETING_ID', width: 8, sticky: true, class: 'font-medium text-ink-gray-9' },
+  { key: 'meeting_id', label: 'MEETING_ID', width: 8, sticky: true, class: 'font-medium text-ink-gray-9' },
   { key: 'term_id', label: 'TERM_ID', width: 12 },
   { key: 'meeting_slots', label: 'MEETING_SLOTS', width: 16, sortable: false },
   { key: 'attendee_type', label: 'ATTENDEE_TYPE', width: 9 },
 ]
 const fields = computed(() => [
-  { fieldname: 'program_id', label: 'MEETING_ID', type: 'select', reqd: true, options: [{ label: 'GLOBAL (all programmes)', value: 'GLOBAL' }, ...(opt.value.programmes || []).map((p) => ({ label: `${p.program_name} (${p.program_id})`, value: p.program_id }))] },
+  { fieldname: 'meeting_id', label: 'MEETING_ID', type: 'select', reqd: true, options: [{ label: 'GLOBAL (all programmes)', value: 'GLOBAL' }, ...(opt.value.programmes || []).map((p) => ({ label: `${p.program_name} (${p.meeting_id})`, value: p.meeting_id }))] },
   { fieldname: 'term_id', label: 'TERM_ID', type: 'select', options: [{ label: 'FULL (whole semester)', value: 'FULL' }, ...(opt.value.terms || []).map((t) => ({ label: t.term_id, value: t.term_id }))] },
   { fieldname: 'attendee_type', label: 'ATTENDEE_TYPE', type: 'select', reqd: true, options: ATTENDEE.map(([value, help]) => ({ label: value, value, description: help })) },
   { fieldname: 'meeting_slots', label: 'MEETING_SLOTS', type: 'slots', reqd: true },

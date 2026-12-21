@@ -369,13 +369,13 @@ def fill_from_master(plan: str) -> dict:
 	for s in sections:
 		for p in split_list(s.program_ids or "", upper=True):
 			used.setdefault(p, (s.school or "").upper())
-	have = set(frappe.get_all("TT Programme", filters={"plan": plan}, pluck="program_id"))
+	have = set(frappe.get_all("TT Programme", filters={"plan": plan}, pluck="meeting_id"))
 	masters = {
-		m.program_id.upper(): m
+		m.meeting_id.upper(): m
 		for m in frappe.get_all(
 			"TT Programme Master",
 			filters={"campus": campus, "disabled": 0},
-			fields=["program_id", "program_name", "school"],
+			fields=["meeting_id", "program_name", "school"],
 		)
 	}
 	school_code = dict(
@@ -386,7 +386,7 @@ def fill_from_master(plan: str) -> dict:
 			continue
 		m = masters.get(pid)
 		_system_insert("TT Programme", plan, {
-			"program_id": pid, "program_name": (m.program_name if m else "") or pid,
+			"meeting_id": pid, "program_name": (m.program_name if m else "") or pid,
 			"school": (school_code.get(m.school) if m and m.school else "") or section_school,
 		})  # fmt: skip
 		out["Programmes added from Master Data"] += 1

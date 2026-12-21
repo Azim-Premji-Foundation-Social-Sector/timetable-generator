@@ -33,10 +33,8 @@
       <template #trigger>
         <button type="button" class="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-nav-hover" :aria-label="`Account: ${session.full_name || session.user}`">
           <Avatar :label="session.full_name || session.user" :image="session.user_image" size="md" />
-          <span class="hidden text-left leading-tight md:block">
-            <span class="block max-w-[180px] truncate text-[13.5px] font-medium">{{ session.full_name || session.user }}</span>
-            <span class="block text-[11.5px] text-white/75">{{ roleLabel }}</span>
-          </span>
+          <!-- no role label under the name (APU feedback: schools use the app too) -->
+          <span class="hidden max-w-[180px] truncate text-[13.5px] font-medium md:block">{{ session.full_name || session.user }}</span>
           <span class="lucide-chevron-down hidden size-4 text-white/70 md:block" aria-hidden="true" />
         </button>
       </template>
@@ -79,7 +77,6 @@ const planMenu = computed(() => [
   },
 ])
 
-const roleLabel = computed(() => (session.is_manager ? 'Programme Office' : session.is_approver ? 'Approver' : 'Viewer'))
 const userMenu = computed(() => [
   { label: 'Settings', icon: 'lucide-settings', onClick: openSettings },
   { label: resolvedColorScheme.value === 'dark' ? 'Light mode' : 'Dark mode', icon: resolvedColorScheme.value === 'dark' ? 'lucide-sun' : 'lucide-moon', onClick: toggleColorScheme },

@@ -11,8 +11,8 @@ from timetable_app.timetable_generator.utils import assert_plan_editable, clean,
 class TTMeeting(Document):
 	def validate(self):
 		assert_plan_editable(self)
-		clean(self, "program_id", "term_id")
-		self.program_id = (self.program_id or "").upper()
+		clean(self, "meeting_id", "term_id")
+		self.meeting_id = (self.meeting_id or "").upper()
 		self.term_id = (self.term_id or "FULL").upper()
 		validate_int_list(self, "meeting_slots", "Meeting slots")
 		if not self.meeting_slots:

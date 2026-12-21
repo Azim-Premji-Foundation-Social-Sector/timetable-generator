@@ -33,10 +33,11 @@
     <MasterList v-else :key="`${campus}:${active}:${reloads}`" :campus="campus" :list-key="active" :def="defs[active]"
       :can-edit="!!summary.data.can_edit[active]" @changed="refresh" />
 
-    <MasterUpload v-if="campus" v-model:open="uploadOpen" :campus="campus" @imported="afterImport" />
+    <MasterUpload v-if="campus && defs[active].upload !== false" v-model:open="uploadOpen" :campus="campus" :list="active" :label="defs[active].label"
+      :count="summary.data?.counts?.[active] || 0" @imported="afterImport" />
     <Dialog v-model:open="copyOpen" title="Copy master data from a semester plan" size="md">
       <div class="space-y-4">
-        <p class="text-p-sm text-ink-gray-6">Adds the semester plan’s schools, programmes, cohorts, rooms, faculty and slots to <b>{{ campus }}</b>. Records that already exist are left unchanged.</p>
+        <p class="text-p-sm text-ink-gray-6">Adds the semester plan’s schools, programmes, cohorts, rooms and faculty to <b>{{ campus }}</b>. Records that already exist are left unchanged.</p>
         <Select v-model="copyPlan" class="w-full" label="Semester plan" :options="(plans.data || []).map((p) => ({ label: p.plan_name, value: p.name }))" placeholder="Choose a semester plan" />
         <ErrorMessage :message="copyError" />
         <div class="flex justify-end gap-2">
@@ -92,7 +93,7 @@ const programmes = shallowRef(null)
 function loadLookups() {
   if (!campus.value) return
   schools.value = linked('TT School', ['school_code', 'school_name'])
-  programmes.value = linked('TT Programme Master', ['program_id', 'program_name'])
+  programmes.value = linked('TT Programme Master', ['meeting_id', 'program_name'])
   schools.value.reload()
   programmes.value.reload()
 }
@@ -101,12 +102,13 @@ const defs = computed(() => {
   const p = programmes.value?.data || []
   const byName = (rows, label) => Object.fromEntries(rows.map((r) => [r.name, label(r)]))
   const sName = byName(s, (r) => r.school_code)
-  const pName = byName(p, (r) => r.program_id)
+  const pName = byName(p, (r) => r.meeting_id)
   return masterLists(
     { school: (n) => sName[n] || '', programme: (n) => pName[n] || '' },
     {
       schools: s.map((r) => ({ label: `${r.school_code} · ${r.school_name}`, value: r.name })),
-      programmes: p.map((r) => ({ label: `${r.program_id} · ${r.program_name}`, value: r.name })),
+      programmes: p.map((r) => ({ label: `${r.meeting_id} · ${r.program_name}`, value: r.name })),
+      meetingIds: p.map((r) => ({ label: `${r.meeting_id} · ${r.program_name}`, value: r.meeting_id })),
       layouts: [],
     },
   )

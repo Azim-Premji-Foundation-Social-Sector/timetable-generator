@@ -12,8 +12,8 @@ from timetable_app.api.common import check_plan
 
 RECORDS = {
 	"TT Section": ("Course", "course_code"), "TT Faculty": ("Faculty", "faculty_name"), "TT Room": ("Room", "room_id"),
-	"TT Category": ("Category", "category_id"), "TT Meeting": ("Meeting", "program_id"), "TT Term": ("Term", "term_id"),
-	"TT Programme": ("Programme", "program_id"), "TT Holiday": ("Holiday", "description"), "TT Room Booking": ("Room booking", "title"),
+	"TT Category": ("Category", "category_id"), "TT Meeting": ("Meeting", "meeting_id"), "TT Term": ("Term", "term_id"),
+	"TT Programme": ("Programme", "meeting_id"), "TT Holiday": ("Holiday", "description"), "TT Room Booking": ("Room booking", "title"),
 }  # fmt: skip
 
 
