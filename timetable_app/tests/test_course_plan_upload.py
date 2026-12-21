@@ -222,6 +222,16 @@ class CoursePlanUpload(unittest.TestCase):
 		for code in ("OLD1", "NEW1"):
 			self.assertEqual(frappe.db.get_value("TT Section", {"plan": self.plan, "course_code": code}, "program_ids"), "PA")
 
+	def test_meeting_slots_sheet_uses_meeting_id_and_reads_old_header(self):
+		from timetable_app.engine.workbook import read_workbook
+
+		cols = INPUT_SHEETS["Meeting Slots"]
+		row = ["PA", "FULL", "3,4", "BOTH"]
+		new = to_file_sheets({"Meeting Slots": (cols, [row])})
+		self.assertEqual(new["Meeting Slots"][0][0], "meeting_id")
+		for book in (write_workbook(new), write_workbook({"Meeting Slots": (cols, [row])})):  # new and old header
+			self.assertEqual(read_workbook(book)["Meeting Slots"][0]["program_id"], "PA")
+
 	def test_template_needs_read_access(self):
 		from timetable_app.api import course_plan
 

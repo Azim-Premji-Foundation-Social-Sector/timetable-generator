@@ -32,6 +32,8 @@ FILE_SHEET_NAMES = {"Sections": "Course_Plan"}
 FILE_COLUMN_NAMES = {
 	"Sections": {"course_code": "Course_ID", "course_name": "Course_Title", "program_ids": "meeting_id"},
 	"Categories": {"choice_type": "Scheduling_Type", "choice_count": "Scheduling_Count"},
+	# a meeting's programme is what a section's meeting_id (program_ids) matches, so both files call it meeting_id
+	"Meeting Slots": {"program_id": "meeting_id"},
 }
 
 
