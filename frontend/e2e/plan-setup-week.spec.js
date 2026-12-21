@@ -49,3 +49,32 @@ test('week structure shows every teaching day with its slot numbers', async () =
   await expect(page.getByText('The week structure will change')).toHaveCount(0)
   await expect(grid.locator('thead th')).toHaveText(['Slot', ...days.slice(1)])
 })
+
+test('saving asks first when a day or slot is removed, not when one is added', async () => {
+  const before = await call(page, 'frappe.client.get', { doctype: 'TT Plan', name: plan })
+  const days = before.teaching_days.split(',')
+  const last = days[days.length - 1]
+  await page.goto(`/timetable/plans/${encodeURIComponent(plan)}/setup`)
+  await expect(page.getByRole('heading', { name: 'Week structure' })).toBeVisible()
+
+  // adding a slot saves straight away
+  await page.getByRole('button', { name: 'Add slot' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saved')).toBeVisible()
+  const added = await call(page, 'frappe.client.get', { doctype: 'TT Plan', name: plan })
+  expect(added.slots.length).toBe(before.slots.length + 1)
+
+  // removing a day asks first; Cancel keeps the plan as it was
+  await page.getByRole('button', { name: last, exact: true }).first().click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  const ask = page.getByRole('dialog')
+  await expect(ask.getByText(`Remove ${last}?`)).toBeVisible()
+  await expect(ask.getByText('will be lost when you save')).toBeVisible()
+  await ask.getByRole('button', { name: 'Cancel' }).click()
+  expect((await call(page, 'frappe.client.get', { doctype: 'TT Plan', name: plan })).teaching_days).toBe(before.teaching_days)
+
+  // confirming saves without that day
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect.poll(async () => (await call(page, 'frappe.client.get', { doctype: 'TT Plan', name: plan })).teaching_days).toBe(days.slice(0, -1).join(','))
+})

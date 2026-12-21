@@ -115,6 +115,21 @@ class SchoolScope(unittest.TestCase):
 			ignore_permissions=True,
 		)
 
+	def test_new_master_records_take_the_users_school(self):
+		self.as_user()
+		prog = frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "MA"}).insert(ignore_permissions=True)
+		self.assertEqual(prog.school, self.school[self.A])  # the one school they edit
+		fac = frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "jane@example.com"}).insert(ignore_permissions=True)
+		self.assertEqual(fac.school, self.school[self.A])
+		self.assertEqual(self._ins("TT Programme", meeting_id="PNEW") and frappe.db.get_value("TT Programme", {"plan": self.plan, "meeting_id": "PNEW"}, "school"), self.A)
+		# editing two schools: they choose one
+		frappe.set_user("Administrator")
+		self._tag("PC_RW", self.B)
+		self.as_user()
+		with self.assertRaisesRegex(frappe.ValidationError, "more than one school"):
+			frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "MB"}).insert(ignore_permissions=True)
+		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "MB", "school": self.school[self.B]}).insert(ignore_permissions=True)
+
 	def test_read_only_school_role_cannot_change(self):
 		frappe.get_doc("User", self.user.name).remove_roles("PC_RW")
 		self._tag("PO_PC_RO", self.A)

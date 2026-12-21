@@ -9,6 +9,12 @@ export const MASTER_GROUPS = [
 ]
 // Slots are not a Master Data list: they are kept in each semester plan (Semester plan setup).
 
+// School is not asked (APU feedback): the server fills in the school of a school user who edits one school
+// (school_scope._fill_school). Someone who edits several picks it; `opts.mySchools` lists those, else it is empty.
+const pickSchool = (opts) => ({
+  fieldname: 'school', label: 'School', type: 'select', options: opts.mySchools || [], depends: () => !!opts.mySchools?.length,
+})
+
 // `upload: false` hides Upload Excel and Copy from a semester plan while that list is open: these small lists are
 // kept by hand (a one-time upload is done on the server). Only cohorts, rooms and faculty upload. No intro text (APU feedback).
 export function masterLists(look, opts) {
@@ -42,6 +48,7 @@ export function masterLists(look, opts) {
       form: [
         { fieldname: 'meeting_id', label: 'Meeting ID', reqd: true, setOnly: true, placeholder: 'MADEV' },
         { fieldname: 'program_name', label: 'Programme name', placeholder: 'MA Development' },
+        pickSchool(opts),
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
       ],
     },
@@ -104,6 +111,7 @@ export function masterLists(look, opts) {
         { fieldname: 'faculty_id', label: 'Email (faculty ID)', type: 'email', reqd: true, setOnly: true, placeholder: 'name@apu.edu.in' },
         { fieldname: 'faculty_name', label: 'Name' },
         { fieldname: 'meeting_ids', label: 'Meeting ID', type: 'tags', case: 'upper', options: opts.meetingIds },
+        pickSchool(opts),
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
       ],
     },

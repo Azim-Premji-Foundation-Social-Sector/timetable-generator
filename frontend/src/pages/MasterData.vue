@@ -60,6 +60,7 @@ import PageHead from '@/components/PageHead.vue'
 import { useMasterSummary } from '@/composables/useMasterSummary'
 import { useNavCollapsed } from '@/composables/useNavCollapsed'
 import { MASTER_GROUPS, masterLists } from '@/config/masterData'
+import { session } from '@/session'
 import { errorMessage } from '@/utils/api'
 
 const props = defineProps({ list: { type: String, default: '' } })
@@ -97,6 +98,11 @@ function loadLookups() {
   schools.value.reload()
   programmes.value.reload()
 }
+function mySchools(rows) {
+  const edit = session.school_access?.edit || []
+  if (edit.length < 2) return []
+  return rows.filter((r) => edit.includes(r.school_code)).map((r) => ({ label: `${r.school_code} · ${r.school_name}`, value: r.name }))
+}
 const defs = computed(() => {
   const s = schools.value?.data || []
   const p = programmes.value?.data || []
@@ -110,6 +116,8 @@ const defs = computed(() => {
       programmes: p.map((r) => ({ label: `${r.meeting_id} · ${r.program_name}`, value: r.name })),
       meetingIds: p.map((r) => ({ label: `${r.meeting_id} · ${r.program_name}`, value: r.meeting_id })),
       layouts: [],
+      // a school user who edits several schools picks one for a new programme or faculty member
+      mySchools: mySchools(s),
     },
   )
 })

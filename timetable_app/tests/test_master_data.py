@@ -259,6 +259,25 @@ class MasterData(unittest.TestCase):
 		self.assertIn("room_layout", header)
 		self.assertIn("lab_layout", header)
 
+	def test_room_keeps_only_the_layout_of_its_type(self):
+		from timetable_app.patches.v1_0 import clear_hidden_room_layouts
+
+		room = frappe.get_doc({"doctype": "TT Room Master", "campus": self.campus, "room_id": "B3-108", "room_type": "CLASSROOM",
+							   "capacity": 30, "layouts": "U-SHAPE", "lab_layouts": "WET"}).insert()  # fmt: skip
+		self.assertEqual((room.layouts, room.lab_layouts), ("U-SHAPE", ""))
+		room.update({"room_type": "LAB", "lab_type": "CHEM"})
+		room.save()
+		self.assertEqual((room.layouts, room.lab_layouts), ("", ""))  # the classroom layout does not become a lab layout
+		# rooms saved before: a hidden classroom layout on a lab without one moves to Lab layout; other hidden values go
+		lab = frappe.get_doc({"doctype": "TT Room Master", "campus": self.campus, "room_id": "L9", "room_type": "LAB", "lab_type": "CHEM"}).insert()
+		frappe.db.set_value("TT Room Master", lab.name, "layouts", "BENCH")
+		frappe.db.set_value("TT Room Master", room.name, {"room_type": "CLASSROOM", "lab_layouts": "WET"})
+		for _run in range(2):  # safe to run again
+			clear_hidden_room_layouts.execute()
+			get = lambda n: frappe.db.get_value("TT Room Master", n, ["layouts", "lab_layouts"])  # noqa: E731
+			self.assertEqual(get(lab.name), ("", "BENCH"))
+			self.assertEqual(get(room.name), ("", ""))
+
 	def test_faculty_added_from_a_course_takes_master_meeting_ids(self):
 		from timetable_app.api import data_io
 

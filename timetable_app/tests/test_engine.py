@@ -57,11 +57,13 @@ class TestBuilder(unittest.TestCase):
 			{"id": "R1", "type": "CLASSROOM", "classroom_capacity": 40, "building": "A", "room_layout": "u-shape", "lab_layout": "WET", **days},
 			{"id": "L1", "type": "LAB", "lab_type": "CHEM", "building": "A", "room_layout": "U-SHAPE", "lab_layout": "wet, dry", **days},
 			{"id": "L2", "type": "LAB", "lab_type": "CHEM", "building": "A", "room_layout": "BENCH", **days},  # older workbook: one column
+			# a lab layout column that is empty: a classroom layout left on the lab is not used as its lab layout
+			{"id": "L3", "type": "LAB", "lab_type": "CHEM", "building": "A", "room_layout": "U-SHAPE", "lab_layout": "", **days},
 		])  # fmt: skip
 		res = ScenarioBuilder(r).build()
 		self.assertTrue(res.ok, [i.message for i in res.issues])
 		got = {loc.id: loc.layouts for loc in res.scenario.locations}
-		self.assertEqual(got, {"R1": ["U-SHAPE"], "L1": ["WET", "DRY"], "L2": ["BENCH"]})
+		self.assertEqual(got, {"R1": ["U-SHAPE"], "L1": ["WET", "DRY"], "L2": ["BENCH"], "L3": None})
 
 	def test_unknown_faculty_is_an_error(self):
 		r = rows()

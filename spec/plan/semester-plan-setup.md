@@ -15,6 +15,8 @@ engine still honours it, so a plan that already has a value shows the input unti
   change" warning while editing. The *Use Master Data slots* notice still shows when the plan's slots differ from
   the campus's. Saving still refuses a week change on a plan that has timetable versions, and still reports slot
   values dropped from removed days or slots.
+- **Save asks first when a day or slot is removed**: "Remove Sat?" — faculty availability, allowed slots and meeting
+  slots on it are lost. Adding or moving slots and days saves without asking.
 - **Terms** and **Programmes** are separate pages in the side menu (after Semester plan setup), not part of this page.
 - **Whole week with slot numbers**: a grid of slots × teaching days showing each cell's slot number,
   `day index × slots a day + slot index` (from 0), e.g. 6 slots a day → Mon 0–5, Tue 6–11. These are the numbers

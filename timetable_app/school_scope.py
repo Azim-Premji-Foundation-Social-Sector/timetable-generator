@@ -141,6 +141,29 @@ def _deny(doctype: str, values, access: dict, action: str):
 	)
 
 
+# records a school user creates with no school: the forms and the faculty upload no longer ask for one (APU feedback),
+# so the school they edit is filled in. {doctype: True if the field links TT School, False if it holds the school code}
+SCHOOL_FIELD = {"TT Programme Master": True, "TT Faculty Master": True, "TT Programme": False}
+
+
+def _fill_school(doc, edit: set[str]):
+	if doc.doctype not in SCHOOL_FIELD or doc.get("school") or not edit:
+		return
+	if len(edit) > 1:
+		frappe.throw(
+			_("You edit more than one school ({0}). Choose the School for this {1}.").format(
+				", ".join(sorted(edit)), _(doc.doctype.removeprefix("TT "))
+			),
+			title=_("Choose a school"),
+		)
+	(code,) = edit
+	if SCHOOL_FIELD[doc.doctype]:
+		# internal lookup of the user's own tagged school
+		doc.school = frappe.db.get_value("TT School", {"school_code": code, "campus": doc.get("campus")}, "name")
+	else:
+		doc.school = code
+
+
 def validate(doc, method=None):
 	if doc.doctype not in SCOPED_DOCTYPES or doc.flags.tt_system or frappe.flags.in_install or frappe.flags.in_migrate:
 		return
@@ -148,6 +171,8 @@ def validate(doc, method=None):
 	if access is None:
 		return
 	edit = set(access["edit"])
+	if doc.is_new():
+		_fill_school(doc, edit)
 	before = None if doc.is_new() else doc.get_doc_before_save()
 	if before is not None and not _allowed(doc.doctype, before, edit):
 		_deny(doc.doctype, before, access, _("change"))

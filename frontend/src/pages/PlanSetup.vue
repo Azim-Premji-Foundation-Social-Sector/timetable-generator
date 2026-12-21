@@ -107,7 +107,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, Checkbox, Select, Spinner, TextInput, call, createResource, toast } from 'frappe-ui'
+import { Button, Checkbox, Select, Spinner, TextInput, call, createResource, dialog, toast } from 'frappe-ui'
 import PageHead from '@/components/PageHead.vue'
 import PageIntro from '@/components/PageIntro.vue'
 import { useEditing } from '@/composables/useEditing'
@@ -131,6 +131,8 @@ const saving = ref(false)
 const days = ref([])
 const regularDays = ref([])
 const hadLunchSlots = ref(false)
+// days and slot rows as last saved: removing one drops its availability and slots on Save (TTPlan.detect_week_change)
+const saved = ref({ days: [], slots: [] })
 let keySeq = 0
 // '6:30:00' -> '06:30' (what <input type="time"> and the server expect)
 function toHHMM(t) {
@@ -146,6 +148,7 @@ async function load() {
   hadLunchSlots.value = !!d.lunch_slots
   days.value = (d.teaching_days || 'Mon,Tue,Wed,Thu,Fri,Sat').split(',').filter(Boolean)
   regularDays.value = (d.regular_days || 'Mon,Tue,Wed,Thu,Fri').split(',').filter(Boolean)
+  saved.value = { days: [...days.value], slots: d.slots.filter((s) => s.name).map((s) => ({ name: s.name, label: s.label })) }
 }
 load()
 
@@ -164,9 +167,27 @@ function addSlot() {
   doc.value.slots.push({ _key: `new-${++keySeq}`, label: `Slot ${doc.value.slots.length}`, start_time: '', end_time: '', regular: false })
 }
 
-async function save() {
+// Removed days and slots lose their faculty availability, allowed slots and meeting slots on Save, so ask first.
+function removedParts() {
+  const kept = new Set(doc.value.slots.map((s) => s.name).filter(Boolean))
+  return [
+    ...saved.value.days.filter((d) => !days.value.includes(d)),
+    ...saved.value.slots.filter((s) => !kept.has(s.name)).map((s) => s.label || 'a slot'),
+  ]
+}
+function save() {
   if (!days.value.length) return toast.error('Choose at least one teaching day.')
   if (!regularDays.value.length) return toast.error('Choose at least one regular day.')
+  const removed = removedParts()
+  if (!removed.length) return doSave()
+  dialog.confirm({
+    title: `Remove ${removed.join(', ')}?`,
+    message: 'Faculty availability, allowed slots and meeting slots on what you removed will be lost when you save.',
+    confirmLabel: 'Save',
+    onConfirm: doSave,
+  })
+}
+async function doSave() {
   saving.value = true
   try {
     const d = doc.value

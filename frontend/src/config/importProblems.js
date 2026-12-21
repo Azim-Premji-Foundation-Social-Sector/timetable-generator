@@ -64,7 +64,11 @@ export function problemInfo(code, fallback = '') {
 
 // one CSV line per problem, for the "Download problems" button
 export function problemsCsv(skipped, issues) {
-  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  // a cell starting with = + - @ (or tab / CR) would run as a formula in Excel: a leading ' keeps it as text
+  const q = (v) => {
+    const t = String(v ?? '')
+    return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`
+  }
   const lines = [['What happens', 'Sheet', 'Row', 'Course or item', 'Problem', 'Details', 'How to fix']]
   for (const r of skipped) {
     const p = problemInfo(r.code)
