@@ -19,15 +19,9 @@ How a term's courses get in, and how the Programme Office then marks when each f
 
 ## Sample template
 `course_plan.download_template(plan)` (GET, needs read access to the term), from the Import dialog and the
-*Course_Plan template* button on Bulk upload. Sheets:
-
-| Sheet | Contents |
-|---|---|
-| Course_Plan | Headers only, the exact columns the upload reads. |
-| Categories | Headers only. |
-| How to fill | Each column: what to enter, with an example. |
-| Course_Plan example | One filled row. Programme, school, cohort and faculty come from the campus's Master Data when it has some. |
-| Categories example | One filled row (left out when the term already has categories). |
+*Course_Plan template* button on Bulk upload. One sheet, **Course_Plan**, with headers only: the exact columns
+the upload reads (no Categories sheet, column guide or example). The section's programme column is named
+**meeting_id** in the file; uploads still accept the old `program_ids` header.
 
 The upload reads only Course_Plan and Categories, so uploading the template unchanged adds nothing.
 

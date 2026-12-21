@@ -5,7 +5,7 @@
       <section class="flex flex-col gap-2">
         <h3 class="text-sm font-semibold text-ink-gray-8">1. Fill the template</h3>
         <p class="text-p-sm text-ink-gray-6">
-          One row per section on the <b>Course_Plan</b> sheet, and new categories on <b>Categories</b>. The template has a filled example and a column guide.
+          One row per section on the <b>Course_Plan</b> sheet.
           Faculty named on a course are added to Faculty availability with every slot free.
         </p>
         <div class="flex flex-wrap gap-2">
