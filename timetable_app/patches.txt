@@ -12,3 +12,7 @@ timetable_app.patches.v1_0.plan_year_month_from_cycle
 timetable_app.patches.v1_0.weights_to_lakh_scale
 timetable_app.patches.v1_0.admin_role_rights
 timetable_app.patches.v1_0.retire_timetable_manager
+timetable_app.patches.v1_0.room_lab_layouts
+timetable_app.patches.v1_0.program_id_to_meeting_id
+timetable_app.patches.v1_0.one_read_only_school_role
+timetable_app.patches.v1_0.clear_hidden_room_layouts

@@ -15,6 +15,7 @@
   "capacity",
   "lab_type",
   "layouts",
+  "lab_layouts",
   "availability_section",
   "mon",
   "tue",
@@ -90,78 +91,86 @@
    "label": "Lab type"
   },
   {
-   "description": "Comma separated, e.g. GROUND FLOOR, NO CHALK",
+   "description": "For a classroom. Comma separated; matched with the Course Plan's preferred_theory_layouts.",
    "fieldname": "layouts",
    "fieldtype": "Data",
    "idx": 9,
-   "label": "Layouts"
+   "label": "Room layout",
+   "depends_on": "eval:doc.room_type!='LAB'"
+  },
+  {
+   "depends_on": "eval:doc.room_type!='CLASSROOM'",
+   "description": "For a lab. Comma separated; matched with the Course Plan's preferred_lab_layouts.",
+   "fieldname": "lab_layouts",
+   "fieldtype": "Data",
+   "label": "Lab layout"
   },
   {
    "description": "Per day: ALL, NONE, or slot numbers such as 1,2,4 (slots 0-5).",
    "fieldname": "availability_section",
    "fieldtype": "Section Break",
-   "idx": 10,
+   "idx": 11,
    "label": "Weekly availability"
   },
   {
    "default": "ALL",
    "fieldname": "mon",
    "fieldtype": "Data",
-   "idx": 11,
+   "idx": 12,
    "label": "Mon"
   },
   {
    "default": "ALL",
    "fieldname": "tue",
    "fieldtype": "Data",
-   "idx": 12,
+   "idx": 13,
    "label": "Tue"
   },
   {
    "default": "ALL",
    "fieldname": "wed",
    "fieldtype": "Data",
-   "idx": 13,
+   "idx": 14,
    "label": "Wed"
   },
   {
    "fieldname": "col_av2",
    "fieldtype": "Column Break",
-   "idx": 14,
+   "idx": 15,
    "label": "Col Av2"
   },
   {
    "default": "ALL",
    "fieldname": "thu",
    "fieldtype": "Data",
-   "idx": 15,
+   "idx": 16,
    "label": "Thu"
   },
   {
    "default": "ALL",
    "fieldname": "fri",
    "fieldtype": "Data",
-   "idx": 16,
+   "idx": 17,
    "label": "Fri"
   },
   {
    "default": "ALL",
    "fieldname": "sat",
    "fieldtype": "Data",
-   "idx": 17,
+   "idx": 18,
    "label": "Sat"
   },
   {
    "default": "ALL",
    "fieldname": "sun",
    "fieldtype": "Data",
-   "idx": 18,
+   "idx": 19,
    "label": "Sun"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 14:00:00.000000",
+ "modified": "2026-12-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timetable Generator",
  "name": "TT Room",
@@ -188,13 +197,6 @@
    "role": "Timetable Approver"
   },
   {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Timetable Viewer"
-  },
-  {
    "create": 1,
    "delete": 1,
    "email": 1,
@@ -217,6 +219,27 @@
    "role": "Timetable Admin",
    "share": 1,
    "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PO_RW"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PC_RW"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PO_PC_RO"
   }
  ],
  "row_format": "Dynamic",

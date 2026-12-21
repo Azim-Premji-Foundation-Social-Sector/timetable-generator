@@ -4,7 +4,7 @@
   </PageHead>
   <div v-if="!form" class="flex justify-center py-20"><Spinner class="size-6" /></div>
   <div v-else class="tt-page tt-narrow space-y-8">
-    <PageIntro title="Rules & preferences" icon="lucide-sliders-horizontal" description="Hard rules are always enforced. Preferences are weighed against each other; raise a weight to make it matter more." />
+    <PageIntro title="Rules & preferences" icon="lucide-sliders-horizontal" />
     <section class="space-y-3">
       <h2 class="font-medium text-ink-gray-8">Hard constraints <span class="font-normal text-ink-gray-5">(always enforced)</span></h2>
       <ul class="grid gap-x-6 gap-y-1.5 text-sm text-ink-gray-7 sm:grid-cols-2">

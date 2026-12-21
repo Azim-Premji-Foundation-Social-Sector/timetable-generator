@@ -45,7 +45,7 @@ class CoursePlanUpload(unittest.TestCase):
 		school = {}
 		for code in ("ZA", "ZB"):
 			school[code] = frappe.get_doc({"doctype": "TT School", "campus": self.campus, "school_code": code, "school_name": code}).insert().name
-		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "program_id": "PA", "program_name": "Programme A", "school": school["ZA"]}).insert()
+		frappe.get_doc({"doctype": "TT Programme Master", "campus": self.campus, "meeting_id": "PA", "program_name": "Programme A", "school": school["ZA"]}).insert()
 		frappe.get_doc({"doctype": "TT Room Master", "campus": self.campus, "room_id": "R1", "room_name": "Room 1", "room_type": "CLASSROOM", "capacity": 40}).insert()
 		frappe.get_doc({"doctype": "TT Faculty Master", "campus": self.campus, "faculty_id": "ann.lee@example.edu", "faculty_name": "Dr Ann Lee"}).insert()
 		self.plan = frappe.get_doc({"doctype": "TT Plan", "plan_name": f"_TT Plan {h}", "campus": self.campus}).insert().name
@@ -120,7 +120,7 @@ class CoursePlanUpload(unittest.TestCase):
 		self.assertEqual(res["skipped"], [])
 		self.assertEqual(res["counts"]["Course_Plan added"], 2)
 		self.assertEqual(res["counts"]["Categories added"], 1)
-		self.assertEqual(frappe.db.get_value("TT Programme", {"plan": self.plan, "program_id": "PA"}, ["program_name", "school"]), ("Programme A", "ZA"))
+		self.assertEqual(frappe.db.get_value("TT Programme", {"plan": self.plan, "meeting_id": "PA"}, ["program_name", "school"]), ("Programme A", "ZA"))
 		self.assertTrue(frappe.db.exists("TT Room", {"plan": self.plan, "room_id": "R1", "capacity": 40}))
 		fac = frappe.db.get_value("TT Faculty", {"plan": self.plan, "faculty_id": "ann.lee@example.edu"}, ["faculty_name", "evening"])
 		self.assertEqual(tuple(fac), ("Dr Ann Lee", 0))  # name from Master Data; evening is set per plan
@@ -222,6 +222,16 @@ class CoursePlanUpload(unittest.TestCase):
 		for code in ("OLD1", "NEW1"):
 			self.assertEqual(frappe.db.get_value("TT Section", {"plan": self.plan, "course_code": code}, "program_ids"), "PA")
 
+	def test_meeting_slots_sheet_uses_meeting_id_and_reads_old_header(self):
+		from timetable_app.engine.workbook import read_workbook
+
+		cols = INPUT_SHEETS["Meeting Slots"]
+		row = ["PA", "FULL", "3,4", "BOTH"]
+		new = to_file_sheets({"Meeting Slots": (cols, [row])})
+		self.assertEqual(new["Meeting Slots"][0][0], "meeting_id")
+		for book in (write_workbook(new), write_workbook({"Meeting Slots": (cols, [row])})):  # new and old header
+			self.assertEqual(read_workbook(book)["Meeting Slots"][0]["program_id"], "PA")
+
 	def test_template_needs_read_access(self):
 		from timetable_app.api import course_plan
 
@@ -277,6 +287,17 @@ class CoursePlanUpload(unittest.TestCase):
 	def test_finalised_plan_refused(self):
 		frappe.db.set_value("TT Plan", self.plan, "status", "Finalised")
 		self.assertRaises(frappe.ValidationError, self._upload, _book([_sec("C1")]))
+
+	def test_preview_sends_every_skipped_row(self):
+		from unittest import mock
+
+		from timetable_app.api import course_plan
+
+		items = [{"sheet": "Course_Plan", "row": n, "key": f"C{n}", "changes": [], "message": "", "code": "",
+				  "action": "error" if n > 6 else ("same" if n == 1 else "add")} for n in range(1, 10)]  # fmt: skip
+		with mock.patch.object(course_plan, "PREVIEW_CHANGES", 3):
+			got = course_plan._preview_rows(items)
+		self.assertEqual([r["row"] for r in got], [2, 3, 4, 7, 8, 9])  # 3 of the 5 additions, all 3 skipped rows
 
 
 if __name__ == "__main__":

@@ -1,18 +1,19 @@
 <template>
-  <SidePanel v-model:open="open" title="Upload master data" :subtitle="`${campus} campus`" width="44rem">
+  <!-- one list at a time (cohorts, rooms or faculty); full screen once a file is checked, so problems are easy to read -->
+  <SidePanel v-model:open="open" :title="`Upload ${label}`" :subtitle="`${campus} campus`" :width="file ? '100vw' : '44rem'">
     <div class="space-y-6 text-[14px] text-[var(--tt-fg)]">
       <section class="space-y-2">
         <h3 class="text-[13px] font-semibold">1. Get the workbook</h3>
         <p class="text-[13.5px] text-[var(--tt-muted)]">
-          One sheet per list: <b>Schools, Programmes, Cohorts, Rooms, Faculty, Slots</b>. Rows are matched by code: new codes are added,
-          existing ones are updated, and empty cells keep what is stored. Nothing is deleted.
+          Rows are matched by code: new codes are added, existing ones are updated, and empty cells keep what is stored. Nothing is deleted.
         </p>
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="tt-btn sm" @click="download('timetable_app.api.master_upload.download_template')">
+          <button type="button" class="tt-btn sm" @click="download('timetable_app.api.master_upload.download_template', { lists: list })">
             <span class="lucide-file-down size-4" aria-hidden="true" /> Blank template
           </button>
-          <button type="button" class="tt-btn sm" @click="download('timetable_app.api.master_upload.download_template', { campus })">
-            <span class="lucide-download size-4" aria-hidden="true" /> Current {{ campus }} data
+          <!-- only when the list has records -->
+          <button v-if="count" type="button" class="tt-btn sm" @click="download('timetable_app.api.master_upload.download_template', { campus, lists: list })">
+            <span class="lucide-download size-4" aria-hidden="true" /> Current {{ label.toLowerCase() }} ({{ count }})
           </button>
         </div>
       </section>
@@ -54,7 +55,7 @@
             <p class="text-[13.5px] font-medium text-[var(--tt-bad)]">
               {{ shownTotal }} row{{ shownTotal === 1 ? '' : 's' }} {{ result ? 'were not imported' : 'will be skipped' }}. Fix them in Excel and upload again.
             </p>
-            <div class="tt-tbl-wrap max-h-64 overflow-y-auto">
+            <div class="tt-tbl-wrap">
               <table class="tt-tbl">
                 <thead><tr><th>Sheet</th><th class="num">Row</th><th>Code</th><th>Problem</th></tr></thead>
                 <tbody><tr v-for="(e, i) in shownErrors" :key="i"><td>{{ e.sheet }}</td><td class="num">{{ e.row }}</td><td class="tt-mono">{{ e.code }}</td><td>{{ e.message }}</td></tr></tbody>
@@ -84,7 +85,12 @@ import SidePanel from '@/components/SidePanel.vue'
 import { api, download, errorMessage } from '@/utils/api'
 
 const open = defineModel('open', { type: Boolean, default: false })
-const props = defineProps({ campus: { type: String, required: true } })
+const props = defineProps({
+  campus: { type: String, required: true },
+  list: { type: String, required: true }, // master list key: cohorts, rooms or faculty
+  label: { type: String, required: true },
+  count: { type: Number, default: 0 }, // records in the list now; the current-data download needs some
+})
 const emit = defineEmits(['imported'])
 
 const file = ref(null)
@@ -110,13 +116,13 @@ watch(open, (o) => {
 function onUploaded(f) {
   file.value = f
   result.value = null
-  preview.submit({ campus: props.campus, file_url: f.file_url }).catch(() => {})
+  preview.submit({ campus: props.campus, file_url: f.file_url, lists: props.list }).catch(() => {})
 }
 
 async function doImport() {
   importing.value = true
   try {
-    result.value = await api('timetable_app.api.master_upload.import_file', { campus: props.campus, file_url: file.value.file_url })
+    result.value = await api('timetable_app.api.master_upload.import_file', { campus: props.campus, file_url: file.value.file_url, lists: props.list })
     toast.success(`Master data imported: ${sum(result.value.created)} added, ${sum(result.value.updated)} updated`)
     emit('imported')
   } catch {

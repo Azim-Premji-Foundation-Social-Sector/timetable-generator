@@ -4,7 +4,6 @@
     <div class="tt-ph">
       <div>
         <h1>Activity &amp; messages</h1>
-        <p>Every change made in this cycle, who made it, and the emails sent about the semester plan and its timetables.</p>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-3">

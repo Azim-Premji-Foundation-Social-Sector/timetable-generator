@@ -5,7 +5,7 @@
     <Button v-if="canEdit" variant="solid" icon-left="lucide-plus" label="New section" @click="edit(null)" />
   </PageHead>
   <div class="tt-page">
-    <PageIntro title="Course Plan" icon="lucide-book-open" description="Every section to schedule: course, category, faculty, cohorts and the sessions it needs each week. Click a row to edit." />
+    <PageIntro title="Course Plan" icon="lucide-book-open" />
     <PendingNote :count="pendingCount" />
     <DataTable ref="table" :pending="pending" table-key="course-plan" essential-default :columns="columns" :rows="rows" :loading="list.list.loading"
       :search-keys="['course_code', 'course_name', 'faculty_ids', 'required_cohorts', 'optional_cohorts', 'category', 'school', 'remarks']"
@@ -102,7 +102,7 @@ const fields = computed(() => [
   { group: 'Course', fieldname: 'course_name', label: 'Course title', full: true },
   { group: 'Course', fieldname: 'category', label: 'Category', type: 'select', reqd: true, options: (opt.value.categories || []).map((c) => ({ label: `${c.category_name} (${c.choice_type})`, value: c.category_id })) },
   { group: 'Course', fieldname: 'term_id', label: 'Term', type: 'select', options: [{ label: 'Whole semester', value: 'FULL' }, ...(opt.value.terms || []).map((t) => ({ label: t.term_id, value: t.term_id }))] },
-  { group: 'Course', fieldname: 'program_ids', label: 'Meeting ID', type: 'tags', case: 'upper', options: () => (opt.value.programmes || []).map((p) => ({ label: p.program_name, value: p.program_id })) },
+  { group: 'Course', fieldname: 'program_ids', label: 'Meeting ID', type: 'tags', case: 'upper', options: () => (opt.value.programmes || []).map((p) => ({ label: p.program_name, value: p.meeting_id })) },
   { group: 'Course', fieldname: 'school', label: 'School' },
   { group: 'Course', fieldname: 'credits', label: 'Credits', type: 'float' },
   { group: 'Course', fieldname: 'group_name', label: 'Group' },
@@ -116,7 +116,7 @@ const fields = computed(() => [
   { group: 'Room & schedule preferences', fieldname: 'preferred_theory_buildings', label: 'Preferred buildings (theory)', type: 'tags', case: 'upper', options: () => opt.value.buildings || [] },
   { group: 'Room & schedule preferences', fieldname: 'preferred_theory_layouts', label: 'Preferred layouts (theory)', type: 'tags', case: 'upper', options: () => opt.value.layouts || [] },
   { group: 'Room & schedule preferences', fieldname: 'preferred_lab_buildings', label: 'Preferred buildings (lab)', type: 'tags', case: 'upper', options: () => opt.value.buildings || [] },
-  { group: 'Room & schedule preferences', fieldname: 'preferred_lab_layouts', label: 'Preferred layouts (lab)', type: 'tags', case: 'upper', options: () => opt.value.layouts || [] },
+  { group: 'Room & schedule preferences', fieldname: 'preferred_lab_layouts', label: 'Preferred layouts (lab)', type: 'tags', case: 'upper', options: () => opt.value.lab_layouts || [] },
   { group: 'Room & schedule preferences', fieldname: 'allowed_slots', label: 'Allowed start slots (leave empty for the regular weekday slots)', type: 'slots', emptyText: week.value.regularText },
   { group: 'Dates & notes', fieldname: 'start_date', label: 'Start date', type: 'date' },
   { group: 'Dates & notes', fieldname: 'end_date', label: 'End date', type: 'date' },

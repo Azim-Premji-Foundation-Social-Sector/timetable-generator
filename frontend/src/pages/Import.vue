@@ -5,8 +5,7 @@
     <Button icon-left="lucide-file-down" label="Full template" @click="download('timetable_app.api.data_io.download_template')" />
   </PageHead>
   <div class="tt-page tt-narrow space-y-6">
-    <PageIntro title="Bulk upload" icon="lucide-upload"
-      description="Upload each school's Course_Plan and Categories. Every upload adds to this cycle: new courses are added, changed cells are updated, nothing is deleted." />
+    <PageIntro title="Bulk upload" icon="lucide-upload" />
 
     <div class="tt-seg" role="group" aria-label="Upload type">
       <button type="button" :aria-pressed="mode === 'add'" @click="setMode('add')">Add Course_Plan &amp; Categories</button>

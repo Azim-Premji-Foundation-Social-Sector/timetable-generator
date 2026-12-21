@@ -3,8 +3,7 @@
     <Button v-if="canEdit" variant="solid" icon-left="lucide-plus" label="Add term" @click="edit(null)" />
   </PageHead>
   <div class="tt-page space-y-4">
-    <PageIntro title="Terms" icon="lucide-calendar-range"
-      description="Parts of the semester with their own dates (e.g. MA Development has two). Courses in terms whose dates don’t overlap may share rooms, slots and faculty." />
+    <PageIntro title="Terms" icon="lucide-calendar-range" />
     <ErrorMessage v-if="list.list.error" :message="errorMessage(list.list.error)" />
     <DataTable table-key="terms" :columns="columns" :rows="list.data || []" :loading="list.list.loading" :search-keys="['term_id']" @row-click="edit" />
   </div>

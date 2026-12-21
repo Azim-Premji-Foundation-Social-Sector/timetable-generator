@@ -10,7 +10,7 @@ ROLES = {
 	"Timetable Admin": "Programme office on their campuses: semester plans, generating and adjusting timetables, "
 	"schools, Master Data and people's school access.",
 	"Timetable Approver": "Reviews and approves timetable versions.",
-	"Timetable Viewer": "Can sign in and view terms and timetables, but not change them.",
+	"Timetable Viewer": "Can sign in and view timetables on their campus.",
 	# school roles: which schools each holder works on is tagged per person (TT Role School)
 	**{role: f"{group} · {access}" for role, (_g, group, access) in SCHOOL_ROLES.items()},
 }

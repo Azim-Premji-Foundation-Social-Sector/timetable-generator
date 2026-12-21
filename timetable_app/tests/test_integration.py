@@ -294,7 +294,7 @@ class TimetableIntegration(unittest.TestCase):
 		from timetable_app.api import review, scheduler
 
 		self._import()
-		self.assertEqual({p["program_id"]: p["sections"] for p in scheduler.list_programmes(self.plan)}, {"MA": 1, "UG": 1})
+		self.assertEqual({p["meeting_id"]: p["sections"] for p in scheduler.list_programmes(self.plan)}, {"MA": 1, "UG": 1})
 		with mock.patch.object(frappe, "enqueue", side_effect=_run_now):
 			v = scheduler.generate(self.plan, label="MA only", time_limit=1, programme="ma")
 		doc = frappe.get_doc("TT Version", v)

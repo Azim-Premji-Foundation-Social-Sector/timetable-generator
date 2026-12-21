@@ -11,8 +11,7 @@ sections of that page, which now holds only the semester dates and the weekly sl
 - **Who can change them:** the programme office (Timetable Super Admin / Admin, System Manager) while the plan is
   not finalised or frozen, the same as before. Everyone else sees both lists read-only; the server's permission
   rules refuse their writes too.
-- **After a change** the plan is reloaded: the Overview *Setup* step (needs dates and at least one term) and the
-  programme options on Course Plan and Meeting Slots update straight away.
+- **After a change** the plan is reloaded: the programme options on Course Plan and Meeting Slots update straight away.
 - **Readiness issues** on the *Terms* and *Programs* sheets link to these pages (`ISSUE_ROUTES` in
   `api/session.py`).
 - **Fixed with the move:** the Programmes table used a text column width (`'10rem'`), which broke the table's

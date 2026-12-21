@@ -16,9 +16,15 @@
 /* Prototype page tokens (light) */
 :root {
   --tt-bg: #F2F4F7; --tt-surface: #FFFFFF; --tt-surface-2: #F7F8FA; --tt-line: #D9DEE6; --tt-line-soft: #E8ECF1;
-  --tt-fg: #162132; --tt-muted: #566175; --tt-faint: #6B7689;
+  /* text is black for projection clarity (APU feedback); faint stays a little lighter for placeholders and dashes */
+  --tt-fg: #000000; --tt-muted: #000000; --tt-faint: #3A3A3A;
   --tt-accent: #335FFF; --tt-accent-strong: #2448DB; --tt-accent-soft: #E5EBFF; --tt-on-accent: #FFFFFF;
   --tt-ok: #2448DB; --tt-ok-soft: #E5EBFF; --tt-warn: #855D00; --tt-warn-soft: #FFF3D6; --tt-bad: #A3292B; --tt-bad-soft: #F8E2E2;
+}
+/* frappe-ui's grey text shades, black in the light theme too (APU feedback: projection clarity) */
+:root:not([data-theme='dark']) {
+  --ink-gray-5: #000000; --ink-gray-6: #000000; --ink-gray-7: #000000; --ink-gray-8: #000000; --ink-gray-9: #000000;
+  --ink-gray-4: #3A3A3A;
 }
 [data-theme='dark'] {
   --tt-bg: #0E151E; --tt-surface: #151F2B; --tt-surface-2: #1A2633; --tt-line: #2B3848; --tt-line-soft: #223040;

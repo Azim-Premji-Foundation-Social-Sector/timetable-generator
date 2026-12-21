@@ -28,25 +28,84 @@
         </FileUploader>
       </section>
 
-      <!-- 3. preview -->
+      <!-- 3. preview: a status line, then rows that are skipped and checks to fix, each with how to fix it -->
       <section v-if="file && !result" class="flex flex-col gap-3">
         <h3 class="text-sm font-semibold text-ink-gray-8">3. Check what will change</h3>
         <div v-if="preview.loading" class="flex items-center gap-2 text-p-sm text-ink-gray-6"><Spinner class="size-4" /> Reading the file…</div>
-        <ErrorMessage v-else-if="preview.error" :message="errorMessage(preview.error)" />
+        <div v-else-if="preview.error" class="flex gap-2.5 rounded-[8px] bg-[var(--tt-bad-soft)] px-3 py-2.5 text-p-sm" role="alert">
+          <span class="lucide-file-x mt-0.5 size-4 shrink-0 text-[var(--tt-bad)]" aria-hidden="true" />
+          <div>
+            <div class="font-semibold text-ink-gray-8">This file can't be read</div>
+            <div class="text-ink-gray-7">{{ errorMessage(preview.error) }}</div>
+            <div class="mt-1 text-ink-gray-6">Check that it is the Course_Plan template saved as .xlsx, then choose it again.</div>
+          </div>
+        </div>
         <template v-else-if="preview.data">
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div v-for="(c, sheet) in preview.data.counts" :key="sheet" class="rounded-[8px] border border-[var(--tt-line-soft)] bg-[var(--tt-surface-2)] px-3 py-2">
-              <div class="text-[12.5px] text-[var(--tt-muted)]">{{ sheet }}</div>
-              <div class="text-[13.5px]"><b>{{ c.add || 0 }}</b> new · <b>{{ c.update || 0 }}</b> changed · {{ c.same || 0 }} same<span v-if="c.error" class="text-[var(--tt-bad)]"> · {{ c.error }} with problems</span></div>
+          <!-- status -->
+          <div class="flex items-start gap-2.5 rounded-[8px] px-3 py-2.5 text-p-sm" :class="status.box" role="status">
+            <span :class="status.icon" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <div>
+              <div class="font-semibold text-ink-gray-9">{{ status.title }}</div>
+              <div class="text-ink-gray-7">{{ status.text }}</div>
             </div>
           </div>
-          <ul v-if="problems.length" class="max-h-36 list-disc overflow-y-auto pl-5 text-p-sm text-[var(--tt-bad)]">
-            <li v-for="r in problems" :key="`${r.sheet}${r.row}`">{{ r.sheet }} row {{ r.row }} ({{ r.key }}): {{ r.message }}</li>
-          </ul>
-          <p v-if="preview.data.errors" class="text-p-sm text-[var(--tt-warn)]">
-            {{ preview.data.errors }} Master Data or category {{ preview.data.errors === 1 ? 'problem' : 'problems' }} on the combined data. You can still import and fix them in the app; see Bulk upload for the full list.
-          </p>
-          <p v-if="!changes" class="text-p-sm text-ink-gray-6">Nothing new in this file: every row is already in the course list. Rows on the example sheets are never imported.</p>
+
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div v-for="(c, sheet) in shownCounts" :key="sheet" class="rounded-[8px] border border-[var(--tt-line-soft)] bg-[var(--tt-surface-2)] px-3 py-2">
+              <div class="text-[12.5px] text-[var(--tt-muted)]">{{ sheet }}</div>
+              <div class="text-[13.5px]"><b>{{ c.add || 0 }}</b> new · <b>{{ c.update || 0 }}</b> changed · {{ c.same || 0 }} unchanged<span v-if="c.error" class="text-[var(--tt-bad)]"> · <b>{{ c.error }}</b> skipped</span></div>
+            </div>
+          </div>
+
+          <!-- rows that are skipped -->
+          <div v-if="problems.length" class="flex flex-col gap-1.5">
+            <div class="text-[13.5px] font-semibold text-ink-gray-8">
+              {{ problems.length }} {{ problems.length === 1 ? 'row will be skipped' : 'rows will be skipped' }}
+              <span class="font-normal text-ink-gray-6">· fix {{ problems.length === 1 ? 'it' : 'them' }} in the file and upload it again</span>
+            </div>
+            <div class="max-h-56 overflow-auto rounded-[8px] border border-[var(--tt-line-soft)]">
+              <table class="w-full text-left text-[13px]">
+                <thead class="sticky top-0 bg-[var(--tt-surface-2)] text-[12px] text-[var(--tt-muted)]">
+                  <tr><th class="px-2.5 py-1.5 font-medium">Row</th><th class="px-2.5 py-1.5 font-medium">Course</th><th class="px-2.5 py-1.5 font-medium">Problem</th><th class="px-2.5 py-1.5 font-medium">How to fix</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in problems" :key="`${r.sheet}${r.row}`" class="border-t border-[var(--tt-line-soft)] align-top">
+                    <td class="whitespace-nowrap px-2.5 py-1.5 tabular-nums text-ink-gray-6">{{ r.sheet }} {{ r.row }}</td>
+                    <td class="px-2.5 py-1.5 font-medium">{{ r.key || '—' }}</td>
+                    <td class="px-2.5 py-1.5"><div class="text-[var(--tt-bad)]">{{ problemInfo(r.code, r.message).title }}</div><div v-if="PROBLEMS[r.code]" class="text-[12px] text-ink-gray-5">{{ r.message }}</div></td>
+                    <td class="px-2.5 py-1.5 text-ink-gray-7">{{ problemInfo(r.code).fix }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- checks on the Course Plan after the import: grouped by kind, each with how to fix -->
+          <div v-if="issueGroups.length" class="flex flex-col gap-1.5">
+            <div class="text-[13.5px] font-semibold text-ink-gray-8">
+              <template v-if="errorCount">{{ errorCount }} {{ errorCount === 1 ? 'thing' : 'things' }} to fix before generating</template>
+              <template v-else>{{ issueCount }} {{ issueCount === 1 ? 'note' : 'notes' }}</template>
+              <span class="font-normal text-ink-gray-6">· the import can still go ahead</span>
+            </div>
+            <details v-for="g in issueGroups" :key="g.code" class="group rounded-[8px] border border-[var(--tt-line-soft)] bg-[var(--tt-surface)]" :open="issueGroups.length <= 2">
+              <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13.5px] [&::-webkit-details-marker]:hidden">
+                <span class="lucide-chevron-right size-3.5 shrink-0 text-ink-gray-5 transition-transform group-open:rotate-90" aria-hidden="true" />
+                <span :class="g.level === 'error' ? 'text-[var(--tt-warn)]' : 'text-ink-gray-6'" class="font-medium">{{ g.title }}</span>
+                <span class="tt-pill tabular-nums">{{ g.items.length }}</span>
+              </summary>
+              <div class="border-t border-[var(--tt-line-soft)] px-3 py-2 text-[13px]">
+                <p v-if="g.fix" class="mb-1.5 text-ink-gray-7"><b>How to fix:</b> {{ g.fix }}</p>
+                <ul class="max-h-32 list-disc overflow-y-auto pl-5 text-ink-gray-6">
+                  <li v-for="(i, n) in g.items" :key="n">{{ i.message }}</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+
+          <div v-if="problems.length || issueGroups.length">
+            <Button size="sm" variant="ghost" icon-left="lucide-download" label="Download list of problems (CSV)" @click="downloadProblems" />
+          </div>
+          <p v-if="!changes && !problems.length" class="text-p-sm text-ink-gray-6">Nothing new in this file: every row is already in the course list.</p>
         </template>
       </section>
 
@@ -88,6 +147,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Dialog, ErrorMessage, FileUploader, Spinner, createResource, toast } from 'frappe-ui'
 import { api, download, errorMessage } from '@/utils/api'
+import { PROBLEMS, problemInfo, problemsCsv } from '@/config/importProblems'
 
 // Course_Plan / Categories upload from the Course list: same endpoints and rules as Bulk upload ("add" mode).
 const props = defineProps({ plan: { type: String, required: true } })
@@ -100,6 +160,40 @@ const importing = ref(false)
 const preview = createResource({ url: 'timetable_app.api.course_plan.preview', method: 'GET', onError: () => {} })
 const changes = computed(() => Object.values(preview.data?.counts || {}).reduce((n, c) => n + (c.add || 0) + (c.update || 0), 0))
 const problems = computed(() => (preview.data?.rows || []).filter((r) => r.action === 'error'))
+// only the sheets the file has rows on (a Course_Plan-only file does not show an empty Categories box)
+const shownCounts = computed(() => Object.fromEntries(Object.entries(preview.data?.counts || {}).filter(([sheet, c]) => Object.keys(c).length || preview.data?.sheets?.[sheet])))
+const issues = computed(() => preview.data?.issues || [])
+const issueCount = computed(() => issues.value.length)
+const errorCount = computed(() => issues.value.filter((i) => i.level === 'error').length)
+const issueGroups = computed(() => {
+  const groups = {}
+  for (const i of issues.value) {
+    const g = (groups[i.code] ||= { code: i.code, level: i.level, ...problemInfo(i.code, i.code), items: [] })
+    if (i.level === 'error') g.level = 'error'
+    g.items.push(i)
+  }
+  // errors first, then by size
+  return Object.values(groups).sort((a, b) => (a.level === b.level ? b.items.length - a.items.length : a.level === 'error' ? -1 : 1))
+})
+const status = computed(() => {
+  const n = changes.value
+  const rows = `${n} ${n === 1 ? 'row' : 'rows'}`
+  if (!n && problems.value.length)
+    return { box: 'bg-[var(--tt-bad-soft)]', icon: 'lucide-circle-x text-[var(--tt-bad)]', title: 'Nothing can be imported yet', text: 'Every row with data has a problem. Fix the rows below and upload the file again.' }
+  if (!n)
+    return { box: 'bg-[var(--tt-surface-2)]', icon: 'lucide-info text-ink-gray-6', title: 'Nothing to import', text: 'Every row is already in the course list as it is in the file.' }
+  if (problems.value.length)
+    return { box: 'bg-[var(--tt-warn-soft)]', icon: 'lucide-triangle-alert text-[var(--tt-warn)]', title: `${rows} ready to import, ${problems.value.length} will be skipped`, text: 'You can import now and upload the skipped rows later, or fix the file first.' }
+  if (errorCount.value)
+    return { box: 'bg-[var(--tt-warn-soft)]', icon: 'lucide-circle-check text-[var(--tt-ok)]', title: `${rows} ready to import`, text: 'Some details need fixing before you generate a timetable; see the list below.' }
+  return { box: 'bg-[var(--tt-ok-soft)]', icon: 'lucide-circle-check text-[var(--tt-ok)]', title: `${rows} ready to import`, text: issueCount.value ? 'No problems found; see the notes below.' : 'No problems found.' }
+})
+function downloadProblems() {
+  const blob = new Blob(['\ufeff' + problemsCsv(problems.value, issues.value)], { type: 'text/csv;charset=utf-8' })
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${props.plan}_import_problems.csv` })
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
 const validate = (f) => (!f.name.toLowerCase().endsWith('.xlsx') ? 'Choose an .xlsx file' : null)
 
 watch(open, (o) => {

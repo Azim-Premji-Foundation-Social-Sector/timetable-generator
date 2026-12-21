@@ -1,6 +1,6 @@
 """School-scoped editing: school-role holders view every school but change only their own school's records.
 
-Who is limited: a person holding a school role (PO_RO / PO_RW / PC_RO / PC_RW) and no programme-office role. Each
+Who is limited: a person holding a school role (PO_RW / PC_RW / PO_PC_RO) and no programme-office role. Each
 person is tagged, per school role, with the schools they work on (TT Role School, set in Settings > Roles &
 Permissions > Users). They may create, change or delete a school-tagged record only when it belongs to a school
 tagged to one of their _RW roles. A school-role holder with no school tagged can view but not change.
@@ -15,6 +15,7 @@ Which school a record belongs to:
   TT Faculty                           -> the schools of its programmes (any one of them is enough)
   TT Programme Master, TT Cohort,
   TT Faculty Master                    -> the school_code of its School link
+A new programme or faculty member with no school takes one from its Meeting ID, else the school user's own school.
 
 Enforced in doc_events (validate, on_trash) so it holds for the app, Desk and the REST API alike, and the person
 gets a message naming the schools.
@@ -31,10 +32,16 @@ from timetable_app.engine.scenario_builder import split_list
 # A Timetable Admin is limited to their campuses by a TT Campus User Permission (permissions.py), not by school.
 PROGRAMME_OFFICE_ROLES = {"System Manager", "Timetable Super Admin", "Timetable Admin"}
 UNSCOPED_ROLES = PROGRAMME_OFFICE_ROLES
-GROUPS = (("PO", "Programme Office"), ("PC", "Programme Coordinator"))
-ACCESS = (("RO", "Read-only"), ("RW", "Read-write"))
-# the four school roles: {role: (group, group label, access label)}; which schools comes from TT Role School
-SCHOOL_ROLES = {f"{g}_{a}": (g, gl, al) for g, gl in GROUPS for a, al in ACCESS}
+# the three school roles: {role: (group, group label, access label)}; which schools comes from TT Role School.
+# PO and PC each have an edit role (their group decides who verifies whose changes, maker_checker.py); viewing is one
+# shared read-only role (APU feedback, 2026-12-21: PO_RO and PC_RO became PO_PC_RO).
+READ_ONLY_ROLE = "PO_PC_RO"
+SCHOOL_ROLES = {
+	"PO_RW": ("PO", "Programme Office", "Read-write"),
+	"PC_RW": ("PC", "Programme Coordinator", "Read-write"),
+	READ_ONLY_ROLE: ("PO_PC", "PO & PC", "Read-only"),
+}
+OLD_READ_ONLY_ROLES = ("PO_RO", "PC_RO")
 SCOPED_DOCTYPES = (
 	"TT Section", "TT Programme", "TT Category", "TT Meeting", "TT Faculty", "TT Programme Master", "TT Cohort", "TT Faculty Master",
 )  # fmt: skip
@@ -83,7 +90,7 @@ def _programme_schools(plan: str, programme_ids: list[str]) -> set[str]:
 	if not plan or not programme_ids:
 		return set()
 	rows = frappe.get_all(
-		"TT Programme", filters={"plan": plan, "program_id": ("in", programme_ids)}, pluck="school"
+		"TT Programme", filters={"plan": plan, "meeting_id": ("in", programme_ids)}, pluck="school"
 	)
 	return {(s or "").strip().upper() for s in rows} - {""}
 
@@ -107,7 +114,7 @@ def record_schools(doctype: str, values) -> tuple[set[str], bool]:
 		)
 		return {(s or "").strip().upper() for s in rows} - {""}, False
 	if doctype == "TT Meeting":
-		return _programme_schools(get("plan"), split_list(get("program_id"))), False
+		return _programme_schools(get("plan"), split_list(get("meeting_id"))), False
 	if doctype == "TT Faculty":
 		return _programme_schools(get("plan"), split_list(get("program_ids"))), True
 	return set(), False
@@ -135,13 +142,77 @@ def _deny(doctype: str, values, access: dict, action: str):
 	)
 
 
+# The forms and the faculty upload no longer ask for a school (APU feedback). A record with none takes it from its
+# Meeting ID (_school_from_meeting_ids), for everyone; failing that, a school user's own school is filled in
+# (_fill_school). {doctype: True if the field links TT School, False if it holds the school code}
+SCHOOL_FIELD = {"TT Programme Master": True, "TT Faculty Master": True, "TT Programme": False}
+
+
+def _school_from_meeting_ids(doc, prefer: set[str]):
+	"""A faculty member takes the school of their Meeting IDs' programmes (one the user edits first, then the first
+	Meeting ID's); a plan programme takes the school of the campus programme with its Meeting ID."""
+	if doc.get("school"):
+		return
+	# internal lookups of Master Data schools, to tag the record itself; no permission filter
+	if doc.doctype == "TT Faculty Master":
+		ids = split_list(doc.get("meeting_ids"), upper=True)
+		if not ids or not doc.get("campus"):
+			return
+		rows = frappe.get_all(
+			"TT Programme Master",
+			filters={"campus": doc.campus, "meeting_id": ("in", ids), "school": ("is", "set")},
+			fields=["meeting_id", "school"],
+		)
+		by_id = {(r.meeting_id or "").upper(): r.school for r in rows}
+		schools = [by_id[i] for i in ids if i in by_id]
+		if not schools:
+			return
+		if prefer:
+			codes = dict(
+				frappe.get_all("TT School", filters={"name": ("in", schools)}, fields=["name", "school_code"], as_list=True)
+			)
+			schools = [s for s in schools if (codes.get(s) or "").upper() in prefer] or schools
+		doc.school = schools[0]
+	elif doc.doctype == "TT Programme" and doc.get("meeting_id") and doc.get("plan"):
+		campus = frappe.db.get_value("TT Plan", doc.plan, "campus")
+		school = campus and frappe.db.get_value(
+			"TT Programme Master", {"campus": campus, "meeting_id": doc.meeting_id}, "school"
+		)
+		if school:
+			doc.school = frappe.db.get_value("TT School", school, "school_code")
+
+
+def _fill_school(doc, edit: set[str]):
+	if doc.doctype not in SCHOOL_FIELD or doc.get("school") or not edit:
+		return
+	if len(edit) > 1:
+		frappe.throw(
+			(
+				_("You edit more than one school ({0}). Give this faculty member a Meeting ID of your school, or choose the School.")
+				if doc.doctype == "TT Faculty Master"
+				else _("You edit more than one school ({0}). Choose the School for this {1}.")
+			).format(", ".join(sorted(edit)), _(doc.doctype.removeprefix("TT "))),
+			title=_("Choose a school"),
+		)
+	(code,) = edit
+	if SCHOOL_FIELD[doc.doctype]:
+		# internal lookup of the user's own tagged school
+		doc.school = frappe.db.get_value("TT School", {"school_code": code, "campus": doc.get("campus")}, "name")
+	else:
+		doc.school = code
+
+
 def validate(doc, method=None):
 	if doc.doctype not in SCOPED_DOCTYPES or doc.flags.tt_system or frappe.flags.in_install or frappe.flags.in_migrate:
 		return
 	access = school_access()
+	if doc.doctype in SCHOOL_FIELD:
+		_school_from_meeting_ids(doc, set(access["edit"]) if access else set())
 	if access is None:
 		return
 	edit = set(access["edit"])
+	if doc.is_new():
+		_fill_school(doc, edit)
 	before = None if doc.is_new() else doc.get_doc_before_save()
 	if before is not None and not _allowed(doc.doctype, before, edit):
 		_deny(doc.doctype, before, access, _("change"))

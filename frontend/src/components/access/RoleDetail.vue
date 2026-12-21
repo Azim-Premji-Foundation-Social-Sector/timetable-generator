@@ -7,7 +7,6 @@
       <div class="min-w-0 flex-1">
         <h2 class="flex items-center gap-2 text-xl font-semibold text-ink-gray-9">
           {{ role.role }}
-          <Badge v-if="role.locked" label="Built-in" theme="gray" variant="subtle" size="sm" />
         </h2>
         <p class="mt-0.5 text-sm text-ink-gray-5">{{ role.description || 'Custom role for this site. Tick what it can do below.' }}</p>
       </div>
@@ -34,7 +33,7 @@
             </div>
             <div v-if="role.kind === 'school'" class="hidden text-sm text-ink-gray-7 sm:block">
               {{ schoolsOf(p).length ? schoolsOf(p).map(label).join(', ') : '' }}
-              <Badge v-if="!schoolsOf(p).length" label="Needs a school" theme="amber" variant="subtle" size="sm" />
+              <Badge v-if="!schoolsOf(p).length" label="Needs school level access" theme="amber" variant="subtle" size="sm" />
             </div>
             <span class="hidden w-40 truncate text-right text-sm text-ink-gray-5 md:block">{{ p.campuses.length ? p.campuses.join(', ') : 'All campuses' }}</span>
             <span class="lucide-chevron-right size-4 text-ink-gray-4" aria-hidden="true" />

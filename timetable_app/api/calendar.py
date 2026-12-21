@@ -27,7 +27,8 @@ def _dates(start, end):
 
 
 def _holidays(plan: str) -> dict[date, str]:
-	rows = frappe.get_list("TT Holiday", filters={"plan": plan}, fields=["holiday_date", "description"], limit_page_length=0)
+	# callers check plan read; holidays are part of the timetable's dates, also for a Timetable Viewer
+	rows = frappe.get_all("TT Holiday", filters={"plan": plan}, fields=["holiday_date", "description"], limit_page_length=0)
 	return {getdate(r.holiday_date): r.description for r in rows}
 
 
@@ -128,7 +129,8 @@ def get_my_context(plan: str) -> dict:
 	me = frappe.get_all("TT Faculty", filters={"plan": plan, "user": user}, pluck="faculty_id", limit=1) or frappe.get_all(
 		"TT Faculty", filters={"plan": plan, "faculty_id": user.lower()}, pluck="faculty_id", limit=1
 	)
-	meetings = frappe.get_list("TT Meeting", filters={"plan": plan}, fields=["program_id", "term_id", "meeting_slots", "description", "attendee_type"], limit_page_length=0)
+	# meeting slots are part of the timetable shown here (plan read checked above), also for a Timetable Viewer
+	meetings = frappe.get_all("TT Meeting", filters={"plan": plan}, fields=["meeting_id", "term_id", "meeting_slots", "description", "attendee_type"], limit_page_length=0)
 	return {
 		"version": current_version(plan),
 		"me": {"kind": "faculty", "key": me[0]} if me else None,

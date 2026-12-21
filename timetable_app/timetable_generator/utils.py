@@ -51,6 +51,16 @@ def reject_either_room(doc):
 		)
 
 
+def keep_matching_layout(doc):
+	"""A classroom has only a Room layout and a lab only a Lab layout: the form hides the other one, so a value left there
+	when the room type changes could not be seen or cleared, and must not reach the solver."""
+	rtype = (doc.room_type or "").upper()
+	if rtype == "LAB":
+		doc.layouts = ""
+	elif rtype == "CLASSROOM":
+		doc.lab_layouts = ""
+
+
 def clean(doc, *fields):
 	for f in fields:
 		v = doc.get(f)

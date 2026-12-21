@@ -67,8 +67,8 @@ class SchoolAccessEndToEnd(unittest.TestCase):
 			)
 			return user
 
-		self.editor = person("editor", {self.A: "PC_RW", self.B: "PO_RO"})  # edits A, views B
-		self.viewer = person("viewer", {self.A: "PO_RO"})  # views only
+		self.editor = person("editor", {self.A: "PC_RW", self.B: "PO_PC_RO"})  # edits A, views B
+		self.viewer = person("viewer", {self.A: "PO_PC_RO"})  # views only
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -122,7 +122,7 @@ class SchoolAccessEndToEnd(unittest.TestCase):
 			{
 				"doctype": "TT Programme Master",
 				"campus": self.campus,
-				"program_id": "MA",
+				"meeting_id": "MA",
 				"school": self.school[self.A],
 			}
 		).insert()
@@ -132,7 +132,7 @@ class SchoolAccessEndToEnd(unittest.TestCase):
 				{
 					"doctype": "TT Programme Master",
 					"campus": self.campus,
-					"program_id": "MB",
+					"meeting_id": "MB",
 					"school": self.school[self.B],
 				}
 			).insert,
@@ -173,7 +173,7 @@ class SchoolAccessEndToEnd(unittest.TestCase):
 				self.viewer,
 				roles=[
 					{"role": "PO_RW", "schools": [self.school[self.A]]},
-					{"role": "PC_RO", "schools": [self.school[self.A]]},
+					{"role": "PO_PC_RO", "schools": [self.school[self.A]]},
 				],
 			)
 
@@ -181,7 +181,7 @@ class SchoolAccessEndToEnd(unittest.TestCase):
 		from timetable_app.api import roles
 
 		roles.save_person_access(self.editor, roles=[], campuses=[])
-		self.assertFalse(set(frappe.get_roles(self.editor)) & {"PC_RW", "PO_RO", "Timetable Viewer"})
+		self.assertFalse(set(frappe.get_roles(self.editor)) & {"PC_RW", "PO_PC_RO", "Timetable Viewer"})
 		self.assertFalse(frappe.db.exists("TT Role School", {"user": self.editor}))
 
 

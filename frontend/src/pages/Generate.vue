@@ -1,7 +1,7 @@
 <template>
   <PageHead title="Check & generate" />
   <div class="tt-page tt-narrow space-y-6">
-    <PageIntro title="Check & generate" icon="lucide-play" description="Validate the data, then let the solver build a clash-free timetable in the background." />
+    <PageIntro title="Check & generate" icon="lucide-play" />
     <!-- Running -->
     <section v-if="runningVersion" class="tt-card !gap-4 border-[var(--tt-accent)]">
       <div class="flex items-start gap-3">
@@ -123,7 +123,7 @@ const finalised = computed(() => plan.overview.data?.plan?.status === 'Finalised
 const form = reactive({ label: '', time_limit: null, hint_from: '', notes: '', programme: '', keep_from: '' })
 const programmes = createResource({ url: 'timetable_app.api.scheduler.list_programmes', method: 'GET', params: { plan: plan.name }, auto: true, onError: () => {} })
 const programmeOptions = computed(() =>
-  (programmes.data || []).filter((p) => p.sections).map((p) => ({ label: `${p.program_id} · ${p.program_name} (${p.sections} sections)`, value: p.program_id })),
+  (programmes.data || []).filter((p) => p.sections).map((p) => ({ label: `${p.meeting_id} · ${p.program_name} (${p.sections} sections)`, value: p.meeting_id })),
 )
 watch(() => form.programme, (p) => { if (!p) form.keep_from = '' })
 watch(() => plan.overview.data?.plan?.time_limit, (t) => form.time_limit ??= t, { immediate: true })

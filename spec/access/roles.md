@@ -9,15 +9,36 @@ change them on the Roles tab (Custom DocPerm).
 |---|---|---|
 | Timetable Super Admin | Programme office, every campus | Semester plans, import, generate, review & adjust, submit versions, freeze / verification switches, change requests, Settings; schools and Master Data; people's school access. |
 | Timetable Admin | Programme office, their campuses | Same as Super Admin, limited to the campuses set on the person (TT Campus User Permission). **Settings is read-only** because it is app-wide. Cannot add or change campuses (TT Campus is read-only). |
-| Timetable Approver | Reviewers | Reviews and approves timetable versions. |
-| Timetable Viewer | Everyone who signs in | Views plans and timetables. Given automatically with an admin or school role. |
+| Timetable Approver | Reviewers | Approves or rejects submitted timetable versions. **Hidden** from Users & access (APU feedback, 2026-12-21); a System Manager gives it in Desk. |
+| Timetable Viewer | Everyone who signs in | **Timetables only, no input data**: My timetable, Versions & review, Free slots, Reports (not the input workbook). Rights only on TT Campus, TT Plan, TT Version and TT Entry, so the server refuses input records too. A plan opens on My timetable; other screens send them back. Given automatically with an admin or school role, and as the only role when someone is first added. |
 
-App roles are given and taken away by a System Manager only.
+App roles are given and taken away by a System Manager only. **Settings** opens for Timetable Super Admin and Admin
+only (TT Settings rights); only Super Admin can change it, including the app name. The name menu has no *Open Desk*.
 
 ## School roles
 
-`PO_RO`, `PO_RW`, `PC_RO`, `PC_RW`: Programme Office or Coordinator, read-only or read-write, tagged per person
-with the schools they work on (see `school_scope.py`). Admins can give these on their campuses.
+Three roles, shown as **Program Co-ordinator roles**, tagged per person with the schools they work on (see
+`school_scope.py`). Admins can give these on their campuses.
+
+| Role | Description |
+|---|---|
+| `PO_RW` | Programme Office · Read-write: can change records of their schools |
+| `PC_RW` | Programme Coordinator · Read-write: can change records of their schools |
+| `PO_PC_RO` | PO & PC · Read-only: can view only |
+
+All three ship with read rights on the input records (they no longer rely on Timetable Viewer); the RW roles also
+create / change / delete school-scoped records. A person with a school role but no school shows **Needs school level
+access** on the People tab.
+
+Patch `v1_0.one_read_only_school_role` (2026-12-21, safe to run again): moves holders and school tags of the old
+`PO_RO` / `PC_RO` to `PO_PC_RO` and deletes the old roles; on DocTypes with customised rights it adds the school roles'
+shipped rules where they have none, removes Viewer's rules on input records, and leaves TT Settings to the admin roles.
+
+## Roles tab
+
+The permission grid lists **screens** (with the record underneath) and only Read / Write / Create / Delete. Records the
+app keeps itself (TT Change, TT Change Request, TT Entry, TT Version, TT Room Booking) and TT Role School are not
+listed. Filter: All / Granted / Not granted.
 
 ## Programme office in code
 

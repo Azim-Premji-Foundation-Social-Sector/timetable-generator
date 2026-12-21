@@ -28,6 +28,10 @@ def has_app_permission() -> bool:
 	return frappe.session.user != "Guest" and bool(set(frappe.get_roles()) & APP_ROLES)
 
 
+# the semester plan's input data, behind the input screens (Course Plan, Faculty, Rooms, Meeting Slots, …)
+INPUT_DOCTYPES = ("TT Section", "TT Faculty", "TT Room", "TT Meeting", "TT Category", "TT Term", "TT Programme", "TT Cohort")
+
+
 @frappe.whitelist()
 def get_session() -> dict:
 	roles = set(frappe.get_roles())
@@ -46,6 +50,11 @@ def get_session() -> dict:
 		# Rules & preferences: programme office, or a school PO with edit access (api/scheduler.py checks again)
 		"can_edit_preferences": can_edit_preferences(),
 		"has_access": has_app_permission(),
+		# no right to read any input data (a Timetable Viewer only): timetable screens only. Decided by rights, not role
+		# names, so a custom role with input rights keeps the input screens; the server enforces the rights either way.
+		"timetable_only": not any(frappe.has_permission(dt, "read") for dt in INPUT_DOCTYPES),
+		# Settings: Timetable Admin / Super Admin (and System Manager), by the TT Settings rights
+		"can_open_settings": bool(frappe.has_permission("TT Settings", "read")),
 		"appearance": get_appearance(),
 		# school-role holders edit only their own school's records (school_scope.py); null = not limited
 		"school_access": school_access(),
@@ -134,10 +143,12 @@ def _nav_badges(plan: str, active_version: str | None, versions: list) -> dict:
 	day_fields = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 	# only faculty on the Course Plan are shown for the cycle (APU workflow: Faculty Availability screen)
 	in_plan = course_plan_faculty(plan)
+	# a Timetable Viewer has no faculty rights (timetables only): no faculty badges then
+	can_see = frappe.has_permission("TT Faculty", "read")
 	faculty = [
 		f for f in frappe.get_list("TT Faculty", filters={"plan": plan}, fields=["faculty_id", *day_fields], limit_page_length=0)
 		if (f.faculty_id or "").lower() in in_plan
-	]
+	] if can_see else []  # fmt: skip
 	checked = active_version or next((v.name for v in versions if v.run_status == "Completed"), None)
 	return {
 		"faculty_no_availability": sum(1 for f in faculty if not any((f.get(d) or "").strip() for d in day_fields)),

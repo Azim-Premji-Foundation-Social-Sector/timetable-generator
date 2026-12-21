@@ -62,10 +62,11 @@ class TTPlan(Document):
 		self.preferences_off = ",".join(k for k in PREFERENCE_KEYS if k in off)
 
 	def set_default_slots(self):
-		"""A new plan takes its campus's Time Slots from Master Data; the built-in day is the fallback."""
+		"""A new plan takes the day of its campus's latest semester plan (slots are kept per plan, not in Master Data);
+		then the campus's old Master Data Time Slots, then the built-in day."""
 		if self.slots:
 			return
-		rows = master_slots(self.campus) or [
+		rows = latest_plan_slots(self.campus, self.name) or master_slots(self.campus) or [
 			{"label": label, "start_time": start, "end_time": end, "regular": regular} for label, start, end, regular in DEFAULT_SLOTS
 		]
 		for i, r in enumerate(rows):
@@ -156,6 +157,24 @@ class TTPlan(Document):
 		frappe.db.set_value("TT Plan", self.name, "active_version", None, update_modified=False)
 		for dt in PLAN_DOCTYPES:
 			frappe.db.delete(dt, {"plan": self.name})
+
+
+def latest_plan_slots(campus: str | None, exclude: str | None = None) -> list[dict]:
+	"""The slots of the campus's most recently created semester plan, as plan slot rows."""
+	if not campus:
+		return []
+	latest = frappe.get_all(
+		"TT Plan", filters={"campus": campus, "name": ("!=", exclude or "")}, order_by="creation desc", limit_page_length=1, pluck="name"
+	)
+	if not latest:
+		return []
+	rows = frappe.get_all(
+		"TT Plan Slot", filters={"parent": latest[0], "parenttype": "TT Plan"}, fields=["label", "start_time", "end_time", "regular"], order_by="slot_index asc"
+	)
+	return [
+		{"label": r.label, "start_time": _clean_time(r.start_time, r.label), "end_time": _clean_time(r.end_time, r.label), "regular": 1 if r.regular else 0}
+		for r in rows
+	]
 
 
 def master_slots(campus: str | None) -> list[dict]:

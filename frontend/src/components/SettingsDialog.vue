@@ -16,7 +16,7 @@
       <div v-else-if="!settings.data" class="h-80 animate-pulse rounded-[10px] bg-surface-gray-2" />
       <div v-else class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div class="flex min-w-0 flex-col gap-6">
-          <p v-if="!canEdit" class="tt-notice"><span class="ic lucide-lock size-4" aria-hidden="true" /> Only the programme office or a system manager can change these settings.</p>
+          <p v-if="!canEdit" class="tt-notice"><span class="ic lucide-lock size-4" aria-hidden="true" /> Only a Timetable Super Admin can change these settings.</p>
 
           <div class="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
             <div>

@@ -12,6 +12,7 @@ The school rule (school_scope.py) still applies to each row, so a school's PO ca
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 import frappe
@@ -106,6 +107,7 @@ def _plan_items(plan: str, rows: dict[str, list[dict]]) -> list[dict]:
 				"values": {},
 				"changes": [],
 				"message": "",
+				"code": "",  # why a row is skipped: bad_section_number, duplicate, not_your_school
 			}
 			items.append(item)
 			try:
@@ -125,12 +127,13 @@ def _plan_items(plan: str, rows: dict[str, list[dict]]) -> list[dict]:
 			except ValueError:
 				item.update(
 					key=col(r, "course_code"),
+					code="bad_section_number",
 					message=_("Invalid section number '{0}'.").format(col(r, "section_number")),
 				)
 				continue
 			item.update(key=label)
 			if key in seen[sheet]:
-				item["message"] = _("Appears more than once in this file; only the first row is used.")
+				item.update(code="duplicate", message=_("Appears more than once in this file; only the first row is used."))
 				continue
 			seen[sheet].add(key)
 			current = index[sheet].get(key)
@@ -189,6 +192,7 @@ def _school_note(items: list[dict]) -> list[dict]:
 		if school not in mine:
 			i.update(
 				action="error",
+				code="not_your_school",
 				message=_("School {0} is not yours; you can upload courses of {1}.").format(
 					school or _("(blank)"), ", ".join(sorted(mine)) or _("no school")
 				),
@@ -196,7 +200,38 @@ def _school_note(items: list[dict]) -> list[dict]:
 	return items
 
 
+_SECTION_REF = re.compile(r"(\S+?)__Section_(\d+)")
+
+
+def _readable(issue: dict) -> dict:
+	"""An upload validation as the uploader reads it: "MA101 section 1" (not the internal key), the Excel sheet name,
+	and "Master Data" for the Room Master."""
+
+	def fix(v: str) -> str:
+		return _SECTION_REF.sub(r"\1 section \2", v or "").replace("the Room Master", "Master Data")
+
+	return {**issue, "message": fix(issue["message"]), "ref": fix(issue["ref"]), "sheet": file_sheet_name(issue["sheet"])}
+
+
 # --------------------------------------------------------------------------- endpoints
+
+
+PREVIEW_CHANGES = 500  # new and changed rows sent to the preview; every skipped row is always sent
+
+
+def _preview_rows(items: list[dict]) -> list[dict]:
+	"""Every skipped row (the status line, skipped-rows table and problems CSV count them), and the first
+	PREVIEW_CHANGES new or changed rows, in file order."""
+	out, changes = [], 0
+	for i in items:
+		if i["action"] == "same":
+			continue
+		if i["action"] != "error":
+			changes += 1
+			if changes > PREVIEW_CHANGES:
+				continue
+		out.append({k: i[k] for k in ("sheet", "row", "key", "action", "changes", "message", "code")})
+	return out
 
 
 @frappe.whitelist(methods=["GET"])
@@ -220,16 +255,12 @@ def preview(plan: str, file_url: str) -> dict:
 		for s in SHEETS
 	}
 	campus = frappe.db.get_value("TT Plan", plan, "campus")
-	issues = validate_rows(_merged_rows(plan, rows), campus)
+	issues = [_readable(i) for i in validate_rows(_merged_rows(plan, rows), campus)]
 	return {
 		"sheets": {file_sheet_name(s): len(rows[s]) for s in SHEETS},
 		"ignored_sheets": ignored,
 		"counts": counts,
-		"rows": [
-			{k: i[k] for k in ("sheet", "row", "key", "action", "changes", "message")}
-			for i in items
-			if i["action"] != "same"
-		][:500],
+		"rows": _preview_rows(items),
 		"issues": issues,
 		"errors": sum(1 for i in issues if i["level"] == "error"),
 		"campus": campus,
@@ -352,13 +383,13 @@ def fill_from_master(plan: str) -> dict:
 	for s in sections:
 		for p in split_list(s.program_ids or "", upper=True):
 			used.setdefault(p, (s.school or "").upper())
-	have = set(frappe.get_all("TT Programme", filters={"plan": plan}, pluck="program_id"))
+	have = set(frappe.get_all("TT Programme", filters={"plan": plan}, pluck="meeting_id"))
 	masters = {
-		m.program_id.upper(): m
+		m.meeting_id.upper(): m
 		for m in frappe.get_all(
 			"TT Programme Master",
 			filters={"campus": campus, "disabled": 0},
-			fields=["program_id", "program_name", "school"],
+			fields=["meeting_id", "program_name", "school"],
 		)
 	}
 	school_code = dict(
@@ -369,7 +400,7 @@ def fill_from_master(plan: str) -> dict:
 			continue
 		m = masters.get(pid)
 		_system_insert("TT Programme", plan, {
-			"program_id": pid, "program_name": (m.program_name if m else "") or pid,
+			"meeting_id": pid, "program_name": (m.program_name if m else "") or pid,
 			"school": (school_code.get(m.school) if m and m.school else "") or section_school,
 		})  # fmt: skip
 		out["Programmes added from Master Data"] += 1
@@ -377,7 +408,7 @@ def fill_from_master(plan: str) -> dict:
 	have_rooms = set(frappe.get_all("TT Room", filters={"plan": plan}, pluck="room_id"))
 	for r in frappe.get_all(
 		"TT Room Master", filters={"campus": campus, "disabled": 0},
-		fields=["room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts"], order_by="room_id asc",
+		fields=["room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts", "lab_layouts"], order_by="room_id asc",
 	):  # fmt: skip
 		if r.room_id in have_rooms:
 			continue

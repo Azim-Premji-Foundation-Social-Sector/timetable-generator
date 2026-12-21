@@ -49,8 +49,10 @@ const plan = useOptionalPlan() // null on the plans list and Master Data
 const route = useRoute()
 
 // adminOnly items (Users & access) only for people who can manage access; the server checks again.
-// hidden items keep their route (and page title) but are left out of the menu.
-const groups = computed(() => (plan ? NAV : HOME_NAV).map((g) => ({ ...g, items: g.items.filter((i) => !i.hidden && (!i.adminOnly || session.can_manage_access)) })))
+// hidden items keep their route (and page title) but are left out of the menu. A timetable-only person (Timetable
+// Viewer) sees only `viewer` items; Settings only for those who may open it. Empty groups are dropped.
+const shown = (i) => !i.hidden && (!i.adminOnly || session.can_manage_access) && (!i.settings || session.can_open_settings) && (!session.timetable_only || i.viewer)
+const groups = computed(() => (plan ? NAV : HOME_NAV).map((g) => ({ ...g, items: g.items.filter(shown) })).filter((g) => g.items.length))
 const ov = computed(() => plan?.overview.data)
 
 function to(item) {

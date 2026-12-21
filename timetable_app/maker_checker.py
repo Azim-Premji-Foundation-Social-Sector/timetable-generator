@@ -31,7 +31,7 @@ TITLE = {
 	"TT Section": lambda v: f"{v.get('course_code')} section {v.get('section_number') or 1}",
 	"TT Category": lambda v: v.get("category_id"),
 	"TT Faculty": lambda v: v.get("faculty_name") or v.get("faculty_id"),
-	"TT Meeting": lambda v: f"{v.get('program_id')} meeting",
+	"TT Meeting": lambda v: f"{v.get('meeting_id')} meeting",
 }
 
 

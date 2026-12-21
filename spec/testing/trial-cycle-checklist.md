@@ -24,11 +24,11 @@ the campus set. Use test email addresses you can read.
 | Who | Roles | Campus |
 |---|---|---|
 | Programme Office lead | Timetable Super Admin | (all campuses) |
-| Approver | Timetable Approver | (all campuses) |
+| Approver | Timetable Approver (give it in Desk: hidden from Users & access) | (all campuses) |
 | SOE PO | SOE_PO_RW | your campus |
 | SOE PC | SOE_PC_RW | your campus |
 | SOD PC | SOD_PC_RW | your campus |
-| SOE viewer | SOE_PO_RO | your campus |
+| SOE viewer | PO_PC_RO, school SOE | your campus |
 | Other-campus user | SOE_PC_RW | a different campus |
 
 - [ ] In **Settings → Roles & Permissions**, the `_RW` school roles have **Read, Write and Create** on

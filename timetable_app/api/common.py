@@ -80,8 +80,8 @@ def plan_rows(plan: str) -> dict[str, list[dict]]:
 	"""The plan's data in the workbook row format understood by ScenarioBuilder."""
 	rows: dict[str, list[dict]] = {}
 	rows["Programs"] = [
-		{"program_id": p.program_id, "program_name": p.program_name}
-		for p in _all("TT Programme", plan, ["program_id", "program_name"])
+		{"program_id": p.meeting_id, "program_name": p.program_name}
+		for p in _all("TT Programme", plan, ["meeting_id", "program_name"])
 	]
 	rows["Terms"] = [
 		{"term_id": t.term_id, "start_date": t.start_date, "end_date": t.end_date}
@@ -93,9 +93,9 @@ def plan_rows(plan: str) -> dict[str, list[dict]]:
 		for c in _all("TT Category", plan, ["category_id", "category_name", "choice_type", "choice_count", "allowed_slots", "allowed_days", "preferred_slots", "cross_school"])
 	]  # fmt: skip
 	rows["Rooms"] = [
-		{"id": r.room_id, "name": r.room_name, "type": r.room_type, "classroom_capacity": r.capacity, "room_layout": r.layouts,
+		{"id": r.room_id, "name": r.room_name, "type": r.room_type, "classroom_capacity": r.capacity, "room_layout": r.layouts, "lab_layout": r.lab_layouts,
 		 "lab_type": r.lab_type, "building": r.building, **{f.title(): r[f] for f in DAY_FIELDS}}
-		for r in _all("TT Room", plan, ["room_id", "room_name", "room_type", "capacity", "layouts", "lab_type", "building", *DAY_FIELDS])
+		for r in _all("TT Room", plan, ["room_id", "room_name", "room_type", "capacity", "layouts", "lab_layouts", "lab_type", "building", *DAY_FIELDS])
 	]  # fmt: skip
 	rows["Faculty"] = [
 		{"id": f.faculty_id, "name": f.faculty_name, "program_id": f.program_ids, "Evening?": "Yes" if f.evening else "No",
@@ -103,8 +103,8 @@ def plan_rows(plan: str) -> dict[str, list[dict]]:
 		for f in _all("TT Faculty", plan, ["faculty_id", "faculty_name", "program_ids", "evening", "remarks", *DAY_FIELDS])
 	]  # fmt: skip
 	rows["Meeting Slots"] = [
-		{"program_id": m.program_id, "term_id": m.term_id, "meeting_slots": m.meeting_slots, "attendee_type": m.attendee_type}
-		for m in _all("TT Meeting", plan, ["program_id", "term_id", "meeting_slots", "attendee_type"])
+		{"program_id": m.meeting_id, "term_id": m.term_id, "meeting_slots": m.meeting_slots, "attendee_type": m.attendee_type}
+		for m in _all("TT Meeting", plan, ["meeting_id", "term_id", "meeting_slots", "attendee_type"])
 	]
 	rows["Sections"] = [section_row(s) for s in _all("TT Section", plan, SECTION_FIELDS, order_by="course_code asc, section_number asc")]
 	return rows

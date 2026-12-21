@@ -15,7 +15,7 @@ INPUT_SHEETS: dict[str, list[str]] = {
 	"Programs": ["program_id", "program_name"],
 	"Terms": ["term_id", "start_date", "end_date"],
 	"Categories": ["Name", "ID", "choice_type", "choice_count", "allowed_slots", "allowed_days", "preferred_slot"],
-	"Rooms": ["id", "name", "type", "classroom_capacity", "room_layout", "lab_type", "building", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+	"Rooms": ["id", "name", "type", "classroom_capacity", "room_layout", "lab_layout", "lab_type", "building", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
 	"Faculty": ["id", "name", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "program_id", "Evening?", "Remarks"],
 	"Meeting Slots": ["program_id", "term_id", "meeting_slots", "attendee_type"],
 	"Sections": [
@@ -32,6 +32,9 @@ FILE_SHEET_NAMES = {"Sections": "Course_Plan"}
 FILE_COLUMN_NAMES = {
 	"Sections": {"course_code": "Course_ID", "course_name": "Course_Title", "program_ids": "meeting_id"},
 	"Categories": {"choice_type": "Scheduling_Type", "choice_count": "Scheduling_Count"},
+	# a meeting's programme is what a section's meeting_id (program_ids) matches, so both files call it meeting_id
+	"Meeting Slots": {"program_id": "meeting_id"},
+	"Programs": {"program_id": "meeting_id"},
 }
 
 

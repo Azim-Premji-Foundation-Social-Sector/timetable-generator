@@ -9,6 +9,7 @@
   "campus",
   "faculty_id",
   "faculty_name",
+  "meeting_ids",
   "school",
   "user",
   "disabled"
@@ -42,6 +43,12 @@
    "label": "Name"
   },
   {
+   "fieldname": "meeting_ids",
+   "fieldtype": "Data",
+   "label": "Meeting ID",
+   "description": "Comma-separated Meeting IDs (as on the Course Plan); used for this person's meeting slots."
+  },
+  {
    "fieldname": "school",
    "fieldtype": "Link",
    "idx": 4,
@@ -68,7 +75,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 15:30:00.000000",
+ "modified": "2026-12-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timetable Generator",
  "name": "TT Faculty Master",
@@ -95,13 +102,6 @@
    "role": "Timetable Approver"
   },
   {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Timetable Viewer"
-  },
-  {
    "create": 1,
    "delete": 1,
    "export": 1,
@@ -124,14 +124,14 @@
   {
    "create": 1,
    "delete": 1,
+   "email": 1,
    "export": 1,
    "print": 1,
    "read": 1,
    "report": 1,
-   "write": 1,
    "role": "Timetable Super Admin",
-   "email": 1,
-   "share": 1
+   "share": 1,
+   "write": 1
   },
   {
    "create": 1,
@@ -140,8 +140,15 @@
    "print": 1,
    "read": 1,
    "report": 1,
-   "write": 1,
-   "role": "Timetable Admin"
+   "role": "Timetable Admin",
+   "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PO_PC_RO"
   }
  ],
  "row_format": "Dynamic",

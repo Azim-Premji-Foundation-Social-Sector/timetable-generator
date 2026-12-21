@@ -4,15 +4,23 @@ A **campus** (`TT Campus`) owns its Master Data (schools, programmes, cohorts, r
 and its **terms** (`TT Plan`, one per timetable cycle).
 
 ## Screens
-- **Campuses** (`/timetable`): one card per campus with its term count and latest term. *New campus* shows
-  for people with create permission on `TT Campus`.
-- **Campus** (`/timetable/campuses/<campus>`): the campus's terms and Master Data counts.
+- **Campuses** (`/timetable`): one card per campus. The card lists the campus's 3 newest semester plans; clicking one
+  opens its Course Plan (**one click** from Campuses). The campus name opens the Campus page, and *All N semester
+  plans* appears when there are more than 3. *New campus* shows for people with create permission on `TT Campus`.
+- **Campus** (`/timetable/campuses/<campus>`): the campus's terms only. Master Data has no button or count cards
+  here; open it from the side menu. With no terms and no Master Data, the empty state still links to Master Data.
+- **Opening a semester plan** goes straight to its **Course Plan**: from a plan on the Campuses page, a plan card on
+  the Campus page, the plan switcher in the top bar, or a new plan. There is no Overview page; `/timetable/plans/<plan>` and old
+  Overview links redirect to Course Plan. Every other page is in the side menu, and the campus name in the top bar
+  goes back to the Campus page.
 
 ### Card layout
 Campus cards and term cards use `.tt-card-grid`: columns of at least 340px that keep their width
 (`auto-fill`), so a single card no longer stretches across the page. At 1280px with the side menu open
 that's 3 per row; on phones, 1. Cards in a row share a height, with the footer pinned to the bottom.
 A long term name is cut off with "…" and shown in full on hover.
+A term card shows the name, status, Sections / Faculty / Versions counts, dates, and *Timetable (Excel)* once
+a version is active. It has no progress bar (the steps are not done in order) and no inputs download.
 
 Terms are listed newest first. Past **8 terms**, the older ones are folded behind *Show all N terms*,
 and a search box (name, cycle or status) appears next to the Terms heading.

@@ -6,7 +6,6 @@
     <div class="tt-ph">
       <div>
         <h1>What-if</h1>
-        <p>Try moving classes, or see what a faculty absence or a room closure would hit. Nothing is saved unless you apply moves.</p>
       </div>
     </div>
 

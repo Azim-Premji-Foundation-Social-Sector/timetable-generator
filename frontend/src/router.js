@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { loadSession, session } from './session'
+import { loadSession, planHome, session, TIMETABLE_ROUTES } from './session'
 
 const routes = [
   {
@@ -18,7 +18,8 @@ const routes = [
     component: () => import('./components/PlanLayout.vue'),
     props: true,
     children: [
-      { path: '', name: 'Overview', component: () => import('./pages/Overview.vue') },
+      // Overview is skipped: a plan opens straight on its Course Plan (My timetable for a Viewer). The route name stays so old links and bookmarks still work.
+      { path: '', name: 'Overview', redirect: (to) => ({ name: planHome(), params: to.params, query: to.query }) },
       { path: 'setup', name: 'PlanSetup', component: () => import('./pages/PlanSetup.vue') },
       { path: 'terms', name: 'Terms', component: () => import('./pages/Terms.vue') },
       { path: 'programmes', name: 'Programmes', component: () => import('./pages/Programmes.vue') },
@@ -48,7 +49,7 @@ const routes = [
 
 const router = createRouter({ history: createWebHistory('/timetable'), routes })
 
-router.beforeEach(async () => {
+router.beforeEach(async (to) => {
   try {
     await loadSession()
   } catch {
@@ -58,6 +59,10 @@ router.beforeEach(async () => {
   if (!session.has_access) {
     window.location.href = '/app'
     return false
+  }
+  // a timetable-only person (Timetable Viewer) stays on timetable screens; the server refuses input data anyway
+  if (session.timetable_only && to.name && to.name !== 'Overview' && !TIMETABLE_ROUTES.has(to.name)) {
+    return to.params.plan ? { name: 'MyTimetable', params: { plan: to.params.plan } } : { name: 'Campuses' }
   }
 })
 

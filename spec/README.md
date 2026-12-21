@@ -9,12 +9,14 @@
   Manager role.
 
 ## Master Data
+- [Programmes](master-data/programmes.md) — Meeting ID, and why School and Level are hidden.
 - [Cohorts](master-data/cohorts.md) — cohort fields and the Cohorts upload sheet.
 - [Upload Excel](master-data/upload.md) — which Master Data lists offer the workbook upload.
 - [Faculty](master-data/faculty.md) — faculty fields in Master Data and where the evening flag is set.
-- [Classrooms & labs](master-data/rooms.md) — room types (Classroom or Lab) and where rooms are kept.
+- [Classrooms & labs](master-data/rooms.md) — room types (Classroom or Lab), Room and Lab layouts, and where rooms are kept.
 
 ## Semester plan
+- [Semester plan setup](plan/semester-plan-setup.md) — dates, week structure and the whole-week slot numbers.
 - [Terms and Programmes](plan/terms-and-programmes.md) — their own pages in the plan menu.
 - [Semester calendar](plan/semester-calendar.md) — hidden from the menu; holidays, bookings, contact hours.
 

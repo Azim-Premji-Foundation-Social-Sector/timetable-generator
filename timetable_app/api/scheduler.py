@@ -150,7 +150,7 @@ def _check_programme(plan: str, programme: str | None, keep_from: str | None) ->
 		frappe.throw(_("Choose a programme to keep the other programmes from a version."))
 	if not programme:
 		return None
-	if not frappe.db.exists("TT Programme", {"plan": plan, "program_id": programme}):
+	if not frappe.db.exists("TT Programme", {"plan": plan, "meeting_id": programme}):
 		frappe.throw(_("Programme {0} is not part of this semester plan.").format(programme))
 	if not _programme_section_keys(plan, programme):
 		frappe.throw(_("Programme {0} has no courses in this semester plan.").format(programme))
@@ -223,8 +223,8 @@ def list_programmes(plan: str) -> list[dict]:
 	for r in plan_rows(plan)["Sections"]:
 		for pid in set(split_list(r.get("program_ids") or "", upper=True)):
 			counts[pid] = counts.get(pid, 0) + 1
-	rows = frappe.get_list("TT Programme", filters={"plan": plan}, fields=["program_id", "program_name"], order_by="program_id asc", limit_page_length=0)
-	return [{**r, "sections": counts.get((r.program_id or "").upper(), 0)} for r in rows]
+	rows = frappe.get_list("TT Programme", filters={"plan": plan}, fields=["meeting_id", "program_name"], order_by="meeting_id asc", limit_page_length=0)
+	return [{**r, "sections": counts.get((r.meeting_id or "").upper(), 0)} for r in rows]
 
 
 @frappe.whitelist(methods=["POST"])

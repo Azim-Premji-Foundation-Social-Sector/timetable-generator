@@ -7,7 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "plan",
-  "program_id",
+  "meeting_id",
   "term_id",
   "attendee_type",
   "meeting_slots",
@@ -27,11 +27,11 @@
   },
   {
    "description": "Use GLOBAL for every programme.",
-   "fieldname": "program_id",
+   "fieldname": "meeting_id",
    "fieldtype": "Data",
    "idx": 2,
    "in_list_view": 1,
-   "label": "Programme ID",
+   "label": "Meeting ID",
    "reqd": 1
   },
   {
@@ -68,7 +68,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timetable Generator",
  "name": "TT Meeting",
@@ -93,13 +93,6 @@
    "read": 1,
    "report": 1,
    "role": "Timetable Approver"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Timetable Viewer"
   },
   {
    "create": 1,
@@ -144,6 +137,13 @@
    "role": "Timetable Admin",
    "share": 1,
    "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PO_PC_RO"
   }
  ],
  "row_format": "Dynamic",

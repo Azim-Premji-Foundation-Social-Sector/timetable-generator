@@ -30,30 +30,31 @@ SPECS = [
 		"types": {"disabled": "check"}, "links": {},
 	},
 	{
-		"key": "programmes", "doctype": "TT Programme Master", "sheets": ["Programmes", "Programs"], "code": "program_id",
-		"columns": {"program_id": ["program_id"], "program_name": ["program_name"], "school": ["school_code", "school"],
+		"key": "programmes", "doctype": "TT Programme Master", "sheets": ["Programmes", "Programs"], "code": "meeting_id",
+		# the Meeting ID (as the Course Plan's meeting_id); the old program_id header is still read
+		"columns": {"meeting_id": ["meeting_id", "program_id"], "program_name": ["program_name"], "school": ["school_code", "school"],
 					"level": ["level"], "disabled": ["disabled"]},
 		"types": {"disabled": "check", "level": ("UG", "PG", "Other")}, "links": {"school": "schools"},
 	},
 	{
 		"key": "cohorts", "doctype": "TT Cohort", "sheets": ["Cohorts"], "code": "cohort_id",
-		"columns": {"cohort_id": ["cohort_id", "cohort"], "programme": ["program_id", "programme"],
-					"students": ["students"], "disabled": ["disabled"]},
-		"types": {"students": "int", "disabled": "check"}, "links": {"programme": "programmes"},
+		"columns": {"cohort_id": ["cohort_id", "cohort"], "programme": ["meeting_id", "program_id", "programme"],
+					"disabled": ["disabled"]},
+		"types": {"disabled": "check"}, "links": {"programme": "programmes"},
 	},
 	{
 		"key": "rooms", "doctype": "TT Room Master", "sheets": ["Rooms", "Classrooms"], "code": "room_id",
 		"columns": {"room_id": ["room_id", "id"], "room_name": ["room_name", "name"], "building": ["building"],
 					"room_type": ["room_type", "type"], "capacity": ["capacity", "classroom_capacity"], "lab_type": ["lab_type"],
-					"layouts": ["layouts", "room_layout"], "disabled": ["disabled"]},
+					"layouts": ["room_layout", "layouts"], "lab_layouts": ["lab_layout", "lab_layouts"], "disabled": ["disabled"]},
 		"types": {"capacity": "int", "room_type": ("CLASSROOM", "LAB"), "disabled": "check"}, "links": {},
 	},
 	{
 		"key": "faculty", "doctype": "TT Faculty Master", "sheets": ["Faculty"], "code": "faculty_id",
+		# Meeting ID instead of school (APU feedback); a school already stored is kept
 		"columns": {"faculty_id": ["faculty_id", "id", "email"], "faculty_name": ["faculty_name", "name"],
-					"school": ["school_code", "school"],
-					"disabled": ["disabled"]},
-		"types": {"faculty_id": "email", "disabled": "check"}, "links": {"school": "schools"},
+					"meeting_ids": ["meeting_id", "meeting_ids"], "disabled": ["disabled"]},
+		"types": {"faculty_id": "email", "disabled": "check"}, "links": {},
 	},
 	{
 		"key": "slots", "doctype": "TT Time Slot", "sheets": ["Slots", "Time Slots"], "code": "slot_index",
@@ -62,13 +63,13 @@ SPECS = [
 		"types": {"slot_index": "int", "start_time": "time", "end_time": "time", "regular": "check"}, "links": {},
 	},
 ]  # fmt: skip
-LINK_CODE = {"schools": "school_code", "programmes": "program_id"}
+LINK_CODE = {"schools": "school_code", "programmes": "meeting_id"}
 EXAMPLES = {
 	"schools": [["SOD", "School of Development", 0]],
 	"programmes": [["MADEV", "MA Development", "SOD", "PG", 0]],
-	"cohorts": [["MADEV26", "MADEV", 2026, 40, 0]],
-	"rooms": [["B3-1-08", "Hampi 108", "Hampi", "CLASSROOM", 50, "", "U-SHAPE", 0]],
-	"faculty": [["jane.doe@apu.edu.in", "Jane Doe", "SOD", "Development", 0, 0]],
+	"cohorts": [["MADEV26", "MADEV", 0]],
+	"rooms": [["B3-1-08", "Hampi 108", "Hampi", "CLASSROOM", 50, "", "U-SHAPE", "", 0]],
+	"faculty": [["jane.doe@apu.edu.in", "Jane Doe", "MADEV", 0]],
 	"slots": [[1, "Slot 1", "08:30", "10:30", 1]],
 }
 
@@ -161,13 +162,13 @@ def _value(kind, raw):
 # --------------------------------------------------------------------------- checking
 
 
-def _check(campus: str, sheets: dict) -> dict:
+def _check(campus: str, sheets: dict, specs: list[dict] | None = None) -> dict:
 	"""Validate every sheet without saving. Returns {key: {...}} with the rows to create / update."""
 	result, errors = {}, []
 	codes_in_file: dict[str, set] = {}
-	# codes already in Master Data, for checking links (school_code, program_id)
+	# codes already in Master Data, for checking links (school_code, meeting_id)
 	stored = {t: set(frappe.get_all(SPECS_BY_KEY[t]["doctype"], filters={"campus": campus}, pluck=f, limit_page_length=0)) for t, f in LINK_CODE.items()}
-	for spec in SPECS:
+	for spec in specs or SPECS:
 		key, dt, code_field = spec["key"], spec["doctype"], spec["code"]
 		sheet = next((s for s in spec["sheets"] if s.lower() in sheets), None)
 		info = {"sheet": sheet or spec["sheets"][0], "found": bool(sheet), "rows": [], "create": 0, "update": 0, "errors": 0}
@@ -177,7 +178,7 @@ def _check(campus: str, sheets: dict) -> dict:
 		existing = {str(c) for c in frappe.get_all(dt, filters={"campus": campus}, pluck=code_field, limit_page_length=0)}
 		seen = set()
 		for n, row in sheets[sheet.lower()]:
-			values, problems = {}, []
+			values, problems, bad = {}, [], set()
 			for field, aliases in spec["columns"].items():
 				present = next((a for a in aliases if a in row), None)
 				if present is None:
@@ -186,10 +187,14 @@ def _check(campus: str, sheets: dict) -> dict:
 					values[field] = _value(spec["types"].get(field, "text"), row[present])
 				except ValueError as e:
 					problems.append(f"{aliases[0]}: {e}")
+					bad.add(field)
+			if key == "rooms" and "lab_layouts" not in values and str(values.get("room_type") or "").upper() == "LAB":
+				# an older sheet with one layout column: a lab's layout is its lab layout (a lab keeps only that one)
+				values["lab_layouts"] = values.get("layouts") or ""
 			code = values.get(code_field)
 			if key in ("schools", "programmes", "cohorts") and code:
 				code = values[code_field] = str(code).upper()
-			if code in (None, ""):
+			if code in (None, "") and code_field not in bad:  # a bad value is already reported
 				problems.append(_("{0} is empty").format(spec["columns"][code_field][0]))
 			elif str(code) in seen:
 				problems.append(_("{0} appears more than once in the sheet").format(code))
@@ -223,8 +228,18 @@ def _public(checked: dict) -> dict:
 	}
 
 
-def _require_write():
-	for spec in SPECS:
+def _specs(lists: str | None) -> list[dict]:
+	"""The specs of the lists named in ``lists`` (comma-separated keys, e.g. "faculty"); all lists when empty.
+	The app uploads one list at a time (cohorts, rooms or faculty); the whole workbook is for a one-time load."""
+	keys = [k.strip() for k in (lists or "").split(",") if k.strip()]
+	bad = [k for k in keys if k not in SPECS_BY_KEY]
+	if bad:
+		frappe.throw(_("Unknown master data list: {0}").format(", ".join(bad)))
+	return [s for s in SPECS if s["key"] in keys] if keys else SPECS
+
+
+def _require_write(specs: list[dict]):
+	for spec in specs:
 		if not (frappe.has_permission(spec["doctype"], "create") and frappe.has_permission(spec["doctype"], "write")):
 			frappe.throw(_("You do not have permission to change {0} records.").format(spec["doctype"]), frappe.PermissionError)
 
@@ -233,26 +248,28 @@ def _require_write():
 
 
 @frappe.whitelist(methods=["GET"])
-def preview(campus: str, file_url: str) -> dict:
+def preview(campus: str, file_url: str, lists: str | None = None) -> dict:
 	_check_campus(campus)
-	_require_write()
-	checked = _check(campus, _read_upload(file_url))
+	specs = _specs(lists)
+	_require_write(specs)
+	checked = _check(campus, _read_upload(file_url), specs)
 	if not any(v["found"] for v in checked["lists"].values()):
-		frappe.throw(_("No master data sheets found. Use the sheet names {0}.").format(", ".join(s["sheets"][0] for s in SPECS)))
+		frappe.throw(_("No master data sheets found. Use the sheet names {0}.").format(", ".join(s["sheets"][0] for s in specs)))
 	return _public(checked)
 
 
 @frappe.whitelist(methods=["POST"])
-def import_file(campus: str, file_url: str) -> dict:
+def import_file(campus: str, file_url: str, lists: str | None = None) -> dict:
 	"""Add new and update existing master records. Rows with problems are skipped and reported."""
 	_check_campus(campus)
-	_require_write()
-	checked = _check(campus, _read_upload(file_url))
-	created = dict.fromkeys(SPECS_BY_KEY, 0)
-	updated = dict.fromkeys(SPECS_BY_KEY, 0)
+	specs = _specs(lists)
+	_require_write(specs)
+	checked = _check(campus, _read_upload(file_url), specs)
+	created = dict.fromkeys(checked["lists"], 0)
+	updated = dict.fromkeys(checked["lists"], 0)
 	errors = list(checked["errors"])
 	names: dict[str, dict[str, str]] = {}
-	for spec in SPECS:
+	for spec in specs:
 		key, dt, code_field = spec["key"], spec["doctype"], spec["code"]
 		for item in checked["lists"][key]["rows"]:
 			values = dict(item["values"])
@@ -283,16 +300,18 @@ def import_file(campus: str, file_url: str) -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
-def download_template(campus: str | None = None):
-	"""Master data workbook: an example row per sheet, or the campus's current data when ``campus`` is given."""
+def download_template(campus: str | None = None, lists: str | None = None):
+	"""Master data workbook: an example row per sheet, or the campus's current data when ``campus`` is given.
+	``lists`` limits it to those sheets (the app offers one list's sheet at a time)."""
+	specs = _specs(lists)
 	sheets = {}
 	if campus:
 		_check_campus(campus)
 		link_codes = {
 			"schools": dict(frappe.get_all("TT School", filters={"campus": campus}, fields=["name", "school_code"], as_list=True)),
-			"programmes": dict(frappe.get_all("TT Programme Master", filters={"campus": campus}, fields=["name", "program_id"], as_list=True)),
+			"programmes": dict(frappe.get_all("TT Programme Master", filters={"campus": campus}, fields=["name", "meeting_id"], as_list=True)),
 		}  # fmt: skip
-	for spec in SPECS:
+	for spec in specs:
 		header = _headers(spec)
 		if not campus:
 			sheets[spec["sheets"][0]] = (header, EXAMPLES[spec["key"]])
@@ -307,6 +326,7 @@ def download_template(campus: str | None = None):
 					r[f] = _time(r[f])
 			rows.append([r[f] for f in fields])
 		sheets[spec["sheets"][0]] = (header, rows)
-	frappe.local.response.filename = f"master_data_{frappe.scrub(campus)}.xlsx" if campus else "master_data_template.xlsx"
+	name = specs[0]["key"] if len(specs) == 1 else "master_data"
+	frappe.local.response.filename = f"{name}_{frappe.scrub(campus)}.xlsx" if campus else f"{name}_template.xlsx"
 	frappe.local.response.filecontent = write_workbook(sheets)
 	frappe.local.response.type = "binary"

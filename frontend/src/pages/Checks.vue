@@ -6,7 +6,6 @@
     <div class="tt-ph">
       <div>
         <h1>Timetable checks</h1>
-        <p>Clashes and missed preferences in a timetable version, where they happen in the week, and sessions it does not place.</p>
       </div>
       <div v-if="version" class="tt-actions">
         <router-link class="tt-btn" :to="{ name: 'Review', params: { plan: plan.name, version } }"><span class="lucide-grid-3x3 size-[18px]" aria-hidden="true" /> Review &amp; adjust</router-link>

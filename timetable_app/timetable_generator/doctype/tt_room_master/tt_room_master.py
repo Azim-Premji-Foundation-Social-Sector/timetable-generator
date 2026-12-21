@@ -3,13 +3,19 @@
 
 from frappe.model.document import Document
 
-from timetable_app.timetable_generator.utils import clean, ensure_unique_in_campus, reject_either_room
+from timetable_app.timetable_generator.utils import (
+	clean,
+	ensure_unique_in_campus,
+	keep_matching_layout,
+	reject_either_room,
+)
 
 
 class TTRoomMaster(Document):
 	def validate(self):
-		clean(self, "room_id", "room_name", "building", "lab_type", "layouts")
+		clean(self, "room_id", "room_name", "building", "lab_type", "layouts", "lab_layouts")
 		reject_either_room(self)
+		keep_matching_layout(self)
 		self.room_name = self.room_name or self.room_id
 		self.capacity = max(0, self.capacity or 0)
 		ensure_unique_in_campus(self, "room_id", "Room")

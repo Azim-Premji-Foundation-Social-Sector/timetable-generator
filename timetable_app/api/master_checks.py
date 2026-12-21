@@ -63,11 +63,13 @@ def load_masters(campus: str | None) -> Masters | None:
 
 	rooms = [
 		{**r, "room_type": (r.room_type or "CLASSROOM").upper(), "building": (r.building or "").upper(),
-		 "lab_type": (r.lab_type or "").upper(), "layouts": set(split_list(r.layouts or "", upper=True))}
+		 # a classroom's room layout, a lab's lab layout (as the solver uses them)
+		 "lab_type": (r.lab_type or "").upper(),
+		 "layouts": set(split_list((r.lab_layouts if (r.room_type or "").upper() == "LAB" else r.layouts) or "", upper=True))}
 		for r in frappe.get_all("TT Room Master", filters={"campus": name, "disabled": 0},
-								fields=["room_id", "room_type", "capacity", "building", "lab_type", "layouts"], limit_page_length=0)
+								fields=["room_id", "room_type", "capacity", "building", "lab_type", "layouts", "lab_layouts"], limit_page_length=0)
 	]  # fmt: skip
-	return Masters(name, codes("TT School", "school_code"), codes("TT Programme Master", "program_id"), codes("TT Cohort", "cohort_id"), rooms)
+	return Masters(name, codes("TT School", "school_code"), codes("TT Programme Master", "meeting_id"), codes("TT Cohort", "cohort_id"), rooms)
 
 
 def _sid(r) -> str:
@@ -193,7 +195,7 @@ def master_checks(rows: dict, masters: Masters | None, campus_label: str = "") -
 				if biggest < seats and not any(not m["capacity"] for m in fit):
 					issues.append(_issue("error", "lab_capacity_master", f"{sid} needs a lab for {seats} but the largest suitable lab in the Room Master has {biggest}.", PLAN_SHEET, sid))
 
-	label = {"school": ("unknown_school", "School"), "programme": ("unknown_programme_master", "Programme"), "cohort": ("unknown_cohort", "Cohort")}
+	label = {"school": ("unknown_school", "School"), "programme": ("unknown_programme_master", "Meeting ID"), "cohort": ("unknown_cohort", "Cohort")}
 	for kind, found in unknown.items():
 		code, noun = label[kind]
 		for value, sids in sorted(found.items()):

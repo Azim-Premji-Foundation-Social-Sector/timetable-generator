@@ -1,22 +1,26 @@
 // Master Data lists: shown as a tree under Master Data in the side menu (MasterNavTree).
 // `look` gives display names for linked records: look.school(name), look.programme(name).
-import { hhmm } from '@/utils/time'
-
 const yesNo = (v) => (v ? 'Yes' : '')
 const NONE = { label: '—', value: '' }
 
 export const MASTER_GROUPS = [
   { group: 'Academic structure', icon: 'lucide-graduation-cap', lists: ['schools', 'programmes', 'cohorts'] },
   { group: 'Resources', icon: 'lucide-building-2', lists: ['rooms', 'faculty'] },
-  { group: 'Time', icon: 'lucide-clock', lists: ['slots'] },
 ]
+// Slots are not a Master Data list: they are kept in each semester plan (Semester plan setup).
 
-// `upload: false` hides Upload Excel while that list is open; these lists are kept by hand.
+// School is not asked (APU feedback): the server fills in the school of a school user who edits one school
+// (school_scope._fill_school). Someone who edits several picks it; `opts.mySchools` lists those, else it is empty.
+const pickSchool = (opts) => ({
+  fieldname: 'school', label: 'School', type: 'select', options: opts.mySchools || [], depends: () => !!opts.mySchools?.length,
+})
+
+// `upload: false` hides Upload Excel and Copy from a semester plan while that list is open: these small lists are
+// kept by hand (a one-time upload is done on the server). Only cohorts, rooms and faculty upload. No intro text (APU feedback).
 export function masterLists(look, opts) {
   return {
     schools: {
       label: 'Schools', single: 'school', upload: false, icon: 'lucide-landmark', doctype: 'TT School', order: 'school_code asc',
-      intro: 'Schools own programmes, cohorts and faculty. People are tagged with their schools in Settings → Roles & Permissions.',
       fields: ['school_code', 'school_name', 'disabled'],
       search: ['school_code', 'school_name'],
       columns: [
@@ -31,49 +35,43 @@ export function masterLists(look, opts) {
       ],
     },
     programmes: {
-      label: 'Programmes', single: 'programme', upload: false, icon: 'lucide-book-marked', doctype: 'TT Programme Master', order: 'program_id asc',
-      intro: 'Programmes offered on this campus and the school each belongs to.',
-      fields: ['program_id', 'program_name', 'school', 'level', 'disabled'],
-      search: ['program_id', 'program_name'],
+      label: 'Programmes', single: 'programme', upload: false, icon: 'lucide-book-marked', doctype: 'TT Programme Master', order: 'meeting_id asc',
+      // Meeting ID is what the Course Plan's meeting_id and Meeting Slots use. School and Level
+      // are not shown (APU feedback); values already stored are kept and still decide school-scoped editing.
+      fields: ['meeting_id', 'program_name', 'disabled'],
+      search: ['meeting_id', 'program_name'],
       columns: [
-        { key: 'program_id', label: 'Programme ID', width: 9, sticky: true, class: 'font-medium text-ink-gray-9' },
+        { key: 'meeting_id', label: 'Meeting ID', width: 9, sticky: true, class: 'font-medium text-ink-gray-9' },
         { key: 'program_name', label: 'Programme name', width: 20 },
-        { key: 'school', label: 'School', width: 12, format: (r) => look.school(r.school) },
-        { key: 'level', label: 'Level', width: 5 },
         { key: 'disabled', label: 'Disabled', width: 6, format: (r) => yesNo(r.disabled) },
       ],
       form: [
-        { fieldname: 'program_id', label: 'Programme ID', reqd: true, setOnly: true, placeholder: 'MADEV' },
+        { fieldname: 'meeting_id', label: 'Meeting ID', reqd: true, setOnly: true, placeholder: 'MADEV' },
         { fieldname: 'program_name', label: 'Programme name', placeholder: 'MA Development' },
-        { fieldname: 'school', label: 'School', type: 'select', options: [NONE, ...opts.schools] },
-        { fieldname: 'level', label: 'Level', type: 'select', options: [NONE, 'UG', 'PG', 'Other'] },
+        pickSchool(opts),
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
       ],
     },
     cohorts: {
       label: 'Cohorts', single: 'cohort', icon: 'lucide-users', doctype: 'TT Cohort', order: 'cohort_id asc',
-      intro: 'Student groups as written in the Course_Plan (required and optional cohorts). The school comes from the programme.',
-      fields: ['cohort_id', 'programme', 'school', 'students', 'disabled'],
+      fields: ['cohort_id', 'programme', 'school', 'disabled'],
       search: ['cohort_id'],
       columns: [
         { key: 'cohort_id', label: 'Cohort ID', width: 9, sticky: true, class: 'font-medium text-ink-gray-9' },
         { key: 'programme', label: 'Programme', width: 14, format: (r) => look.programme(r.programme) },
         { key: 'school', label: 'School', width: 10, format: (r) => look.school(r.school) },
-        { key: 'students', label: 'Students', width: 6, align: 'right', format: (r) => r.students || '' },
         { key: 'disabled', label: 'Disabled', width: 6, format: (r) => yesNo(r.disabled) },
       ],
       form: [
         { fieldname: 'cohort_id', label: 'Cohort ID', reqd: true, setOnly: true, placeholder: 'MADEV26' },
         { fieldname: 'programme', label: 'Programme', type: 'select', options: [NONE, ...opts.programmes] },
-        { fieldname: 'students', label: 'Students', type: 'int' },
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
       ],
     },
     rooms: {
       label: 'Classrooms & labs', single: 'room', icon: 'lucide-door-open', doctype: 'TT Room Master', order: 'room_id asc',
-      intro: 'Every room on the campus with its capacity. Upload checks compare Course_Plan capacities and buildings with this list.',
-      fields: ['room_id', 'room_name', 'building', 'room_type', 'capacity', 'lab_type', 'layouts', 'disabled'],
-      search: ['room_id', 'room_name', 'building', 'lab_type', 'layouts'],
+      fields: ['room_id', 'room_name', 'building', 'room_type', 'capacity', 'lab_type', 'layouts', 'lab_layouts', 'disabled'],
+      search: ['room_id', 'room_name', 'building', 'lab_type', 'layouts', 'lab_layouts'],
       columns: [
         { key: 'room_id', label: 'Room ID', width: 8, sticky: true, class: 'font-medium text-ink-gray-9' },
         { key: 'room_name', label: 'Room name', width: 16 },
@@ -81,7 +79,9 @@ export function masterLists(look, opts) {
         { key: 'room_type', label: 'Type', width: 7 },
         { key: 'capacity', label: 'Capacity', width: 6, align: 'right' },
         { key: 'lab_type', label: 'Lab type', width: 8 },
-        { key: 'layouts', label: 'Layouts', width: 10, type: 'chips' },
+        // two layouts, as the Course Plan's preferred_theory_layouts / preferred_lab_layouts
+        { key: 'layouts', label: 'Room layout', width: 10, type: 'chips' },
+        { key: 'lab_layouts', label: 'Lab layout', width: 10, type: 'chips' },
         { key: 'disabled', label: 'Disabled', width: 6, format: (r) => yesNo(r.disabled) },
       ],
       form: [
@@ -91,46 +91,28 @@ export function masterLists(look, opts) {
         { fieldname: 'room_type', label: 'Type', type: 'select', options: [{ label: 'Classroom', value: 'CLASSROOM' }, { label: 'Lab', value: 'LAB' }] },
         { fieldname: 'capacity', label: 'Capacity', type: 'int' },
         { fieldname: 'lab_type', label: 'Lab type', depends: (f) => f.room_type !== 'CLASSROOM' },
-        { fieldname: 'layouts', label: 'Layouts', type: 'tags', case: 'upper', options: opts.layouts },
+        { fieldname: 'layouts', label: 'Room layout', type: 'tags', case: 'upper', options: opts.layouts, depends: (f) => f.room_type !== 'LAB' },
+        { fieldname: 'lab_layouts', label: 'Lab layout', type: 'tags', case: 'upper', options: opts.layouts, depends: (f) => f.room_type !== 'CLASSROOM' },
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
       ],
     },
     faculty: {
       label: 'Faculty', single: 'faculty member', icon: 'lucide-user-round', doctype: 'TT Faculty Master', order: 'faculty_name asc',
-      intro: 'All faculty on the campus. A cycle’s Faculty availability shows only those named in its Course_Plan.',
-      fields: ['faculty_id', 'faculty_name', 'school', 'disabled'],
-      search: ['faculty_id', 'faculty_name'],
+      // Meeting ID instead of School (APU feedback); a school already stored is kept and still decides school-scoped editing
+      fields: ['faculty_id', 'faculty_name', 'meeting_ids', 'disabled'],
+      search: ['faculty_id', 'faculty_name', 'meeting_ids'],
       columns: [
         { key: 'faculty_name', label: 'Name', width: 14, sticky: true, class: 'font-medium text-ink-gray-9' },
         { key: 'faculty_id', label: 'Email (ID)', width: 18 },
-        { key: 'school', label: 'School', width: 10, format: (r) => look.school(r.school) },
+        { key: 'meeting_ids', label: 'Meeting ID', width: 10, type: 'chips' },
         { key: 'disabled', label: 'Disabled', width: 6, format: (r) => yesNo(r.disabled) },
       ],
       form: [
         { fieldname: 'faculty_id', label: 'Email (faculty ID)', type: 'email', reqd: true, setOnly: true, placeholder: 'name@apu.edu.in' },
         { fieldname: 'faculty_name', label: 'Name' },
-        { fieldname: 'school', label: 'School', type: 'select', options: [NONE, ...opts.schools] },
+        { fieldname: 'meeting_ids', label: 'Meeting ID', type: 'tags', case: 'upper', options: opts.meetingIds },
+        pickSchool(opts),
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
-      ],
-    },
-    slots: {
-      label: 'Slots', single: 'slot', upload: false, icon: 'lucide-clock-4', doctype: 'TT Time Slot', order: 'slot_index asc',
-      intro: 'The campus day. New cycles start from these slots. Slot 0 is the first slot of the day.',
-      fields: ['slot_index', 'label', 'start_time', 'end_time', 'regular'],
-      search: ['label'],
-      columns: [
-        { key: 'slot_index', label: 'No.', width: 4, sticky: true, align: 'right' },
-        { key: 'label', label: 'Label', width: 12, class: 'font-medium text-ink-gray-9' },
-        { key: 'start_time', label: 'Starts', width: 6, format: (r) => hhmm(r.start_time) },
-        { key: 'end_time', label: 'Ends', width: 6, format: (r) => hhmm(r.end_time) },
-        { key: 'regular', label: 'Regular', width: 6, format: (r) => yesNo(r.regular) },
-      ],
-      form: [
-        { fieldname: 'slot_index', label: 'Slot number', type: 'int', reqd: true },
-        { fieldname: 'label', label: 'Label', placeholder: '09:00–10:30' },
-        { fieldname: 'start_time', label: 'Starts', type: 'time' },
-        { fieldname: 'end_time', label: 'Ends', type: 'time' },
-        { fieldname: 'regular', label: 'Regular slot', type: 'check', description: 'Used for regular classes (not early, lunch or evening).' },
       ],
     },
   }

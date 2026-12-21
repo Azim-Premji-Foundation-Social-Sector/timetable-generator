@@ -1,10 +1,7 @@
 <template>
   <div class="flex flex-col gap-8">
     <section v-for="g in groups" :key="g.kind" class="flex flex-col gap-3">
-      <div class="flex items-baseline gap-2">
-        <h2 class="text-base font-semibold text-ink-gray-9">{{ g.label }}</h2>
-        <span class="text-sm text-ink-gray-5">{{ g.help }}</span>
-      </div>
+      <h2 class="text-base font-semibold text-ink-gray-9">{{ g.label }}</h2>
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <button v-for="r in g.items" :key="r.role" type="button"
           class="group flex flex-col gap-3 rounded-xl border border-outline-gray-2 bg-surface-base p-4 text-left transition hover:-translate-y-px hover:border-outline-gray-3 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4"
@@ -52,10 +49,11 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'new'])
 
+// group headings only, no sub-text (APU feedback); each role card carries its own one-line description
 const GROUPS = [
-  { kind: 'app', label: 'Programme office & viewers', help: 'Work across every school', icon: 'lucide-shield' },
-  { kind: 'school', label: 'School roles', help: 'Programme Office (PO) or Coordinator (PC), view (RO) or edit (RW)', icon: 'lucide-school' },
-  { kind: 'other', label: 'Custom roles', help: 'Created for this site', icon: 'lucide-sliders-horizontal' },
+  { kind: 'app', label: 'Timetable roles', icon: 'lucide-shield' },
+  { kind: 'school', label: 'Program Co-ordinator roles', icon: 'lucide-school' },
+  { kind: 'other', label: 'Custom roles', icon: 'lucide-sliders-horizontal' },
 ]
 const groups = computed(() => GROUPS.map((g) => ({ ...g, items: props.roles.filter((r) => r.kind === g.kind) })))
 const holders = (role) => props.people.filter((p) => p.roles.some((r) => r.role === role))

@@ -36,7 +36,7 @@ class MasterChecks(unittest.TestCase):
 			return frappe.get_doc({"doctype": dt, "campus": self.campus, **v}).insert()
 
 		school = add("TT School", school_code="SOD").name
-		prog = add("TT Programme Master", program_id="MADEV", school=school).name
+		prog = add("TT Programme Master", meeting_id="MADEV", school=school).name
 		add("TT Cohort", cohort_id="MADEV26", programme=prog)
 		add("TT Cohort", cohort_id="OLD25", programme=prog, disabled=1)
 		add("TT Room Master", room_id="H101", building="Hampi", room_type="CLASSROOM", capacity=50, layouts="U-SHAPE")

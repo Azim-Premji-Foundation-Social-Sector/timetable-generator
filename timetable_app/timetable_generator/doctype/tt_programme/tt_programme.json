@@ -7,7 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "plan",
-  "program_id",
+  "meeting_id",
   "program_name",
   "school"
  ],
@@ -24,12 +24,12 @@
    "search_index": 1
   },
   {
-   "fieldname": "program_id",
+   "fieldname": "meeting_id",
    "fieldtype": "Data",
    "idx": 2,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Programme ID",
+   "label": "Meeting ID",
    "reqd": 1
   },
   {
@@ -48,7 +48,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timetable Generator",
  "name": "TT Programme",
@@ -73,13 +73,6 @@
    "read": 1,
    "report": 1,
    "role": "Timetable Approver"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Timetable Viewer"
   },
   {
    "create": 1,
@@ -124,10 +117,17 @@
    "role": "Timetable Admin",
    "share": 1,
    "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "PO_PC_RO"
   }
  ],
  "row_format": "Dynamic",
- "search_fields": "program_id",
+ "search_fields": "meeting_id",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],

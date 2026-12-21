@@ -1,10 +1,12 @@
-// Side menu, in the same groups and order as the prototype.
+// Side menu, in the same groups and order as the prototype. `viewer`: shown to a timetable-only person (Timetable
+// Viewer); `settings`: only for people who may open Settings (Timetable Admin / Super Admin).
 export const NAV = [
   {
     group: 'Workspace',
     items: [
-      { label: 'Overview', icon: 'lucide-house', route: 'Overview' },
-      { label: 'My timetable', icon: 'lucide-user', route: 'MyTimetable' },
+      // Overview is skipped (the plan opens on Course Plan); kept hidden so its page title stays defined
+      { label: 'Overview', icon: 'lucide-house', route: 'Overview', hidden: true },
+      { label: 'My timetable', icon: 'lucide-user', route: 'MyTimetable', viewer: true },
     ],
   },
   {
@@ -31,11 +33,11 @@ export const NAV = [
       { label: 'Rules & preferences', icon: 'lucide-sliders-horizontal', route: 'Rules' },
       { label: 'Check & generate', icon: 'lucide-play', route: 'Generate', badge: 'generate' },
       { label: 'Timetable checks', icon: 'lucide-check', route: 'Checks', badge: 'checks' },
-      { label: 'Free slots', icon: 'lucide-calendar-search', route: 'FreeSlots' },
+      { label: 'Free slots', icon: 'lucide-calendar-search', route: 'FreeSlots', viewer: true },
       { label: 'What-if', icon: 'lucide-flask-conical', route: 'WhatIf' },
       { label: 'Change requests', icon: 'lucide-move', route: 'ChangeRequests', badge: 'requests' },
-      { label: 'Versions & review', icon: 'lucide-layers', route: 'Versions', badge: 'versions' },
-      { label: 'Reports & exports', icon: 'lucide-file-text', route: 'Reports' },
+      { label: 'Versions & review', icon: 'lucide-layers', route: 'Versions', badge: 'versions', viewer: true },
+      { label: 'Reports & exports', icon: 'lucide-file-text', route: 'Reports', viewer: true },
     ],
   },
   {
@@ -43,20 +45,20 @@ export const NAV = [
     items: [
       { label: 'Activity & messages', icon: 'lucide-bell', route: 'Activity' },
       { label: 'Users & access', icon: 'lucide-key-round', route: 'Access', app: true, adminOnly: true },
-      { label: 'Settings', icon: 'lucide-settings', action: 'settings' },
+      { label: 'Settings', icon: 'lucide-settings', action: 'settings', settings: true },
     ],
   },
 ]
 
 // Side menu outside a term (campuses, a campus's terms, Master Data)
 export const HOME_NAV = [
-  { group: 'Workspace', items: [{ label: 'Campuses', icon: 'lucide-map-pin', route: 'Campuses', app: true }] },
+  { group: 'Workspace', items: [{ label: 'Campuses', icon: 'lucide-map-pin', route: 'Campuses', app: true, viewer: true }] },
   { group: 'Setup & data', items: [{ label: 'Master Data', icon: 'lucide-database', route: 'MasterData', app: true }] },
   {
     group: 'Admin',
     items: [
       { label: 'Users & access', icon: 'lucide-key-round', route: 'Access', app: true, adminOnly: true },
-      { label: 'Settings', icon: 'lucide-settings', action: 'settings' },
+      { label: 'Settings', icon: 'lucide-settings', action: 'settings', settings: true },
     ],
   },
 ]

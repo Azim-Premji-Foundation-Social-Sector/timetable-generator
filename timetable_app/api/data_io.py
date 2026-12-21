@@ -162,7 +162,7 @@ def import_workbook(plan: str, file_url: str, import_timetable: int = 0) -> dict
 		pid = col(r, "program_id").upper()
 		if pid and pid not in seen:
 			seen.add(pid)
-			insert("TT Programme", {"program_id": pid, "program_name": col(r, "program_name") or pid}, pid)
+			insert("TT Programme", {"meeting_id": pid, "program_name": col(r, "program_name") or pid}, pid)
 	seen = set()
 	for r in rows.get("Terms", []):
 		tid = col(r, "term_id").upper()
@@ -183,9 +183,13 @@ def import_workbook(plan: str, file_url: str, import_timetable: int = 0) -> dict
 			continue
 		seen.add(rid)
 		cap = col(r, "classroom_capacity", "capacity")
+		# an older workbook has one layout column, used for labs too: a lab's layout then is its lab layout
+		room_layouts = col(r, "layouts", "room_layout")
+		has_lab_col = any(str(k).strip().lower() in ("lab_layouts", "lab_layout") for k in r if k is not None)
 		insert("TT Room", {
 			"room_id": rid, "room_name": col(r, "name") or rid, "room_type": col(r, "type").upper() or "CLASSROOM",
-			"capacity": cint(float(cap)) if cap else 0, "lab_type": col(r, "lab_type"), "layouts": col(r, "layouts", "room_layout"),
+			"capacity": cint(float(cap)) if cap else 0, "lab_type": col(r, "lab_type"), "layouts": room_layouts,
+			"lab_layouts": col(r, "lab_layouts", "lab_layout") if has_lab_col else room_layouts,
 			"building": col(r, "building"), **{f: col(r, f.title()) or "ALL" for f in DAY_FIELDS},
 		}, rid)  # fmt: skip
 	seen = set()
@@ -202,7 +206,7 @@ def import_workbook(plan: str, file_url: str, import_timetable: int = 0) -> dict
 	for r in rows.get("Meeting Slots", []):
 		pid = col(r, "program_id")
 		if pid:
-			insert("TT Meeting", {"program_id": pid, "term_id": col(r, "term_id") or "FULL", "meeting_slots": col(r, "meeting_slots"),
+			insert("TT Meeting", {"meeting_id": pid, "term_id": col(r, "term_id") or "FULL", "meeting_slots": col(r, "meeting_slots"),
 								  "attendee_type": col(r, "attendee_type").upper().replace(" ", "_") or "BOTH"}, pid)  # fmt: skip
 	seen = set()
 	for r in rows.get("Sections", []):
@@ -327,6 +331,8 @@ def plan_sheet_columns(plan: str) -> dict[str, list[str]]:
 @frappe.whitelist()
 def export_inputs(plan: str):
 	check_plan(plan)
+	if not frappe.has_permission("TT Section", "read"):  # input data: not for a Timetable Viewer
+		frappe.throw(_("You do not have permission to download the input data."), frappe.PermissionError)
 	rows = plan_rows(plan)
 	sheets = {}
 	for name, cols in plan_sheet_columns(plan).items():
@@ -420,7 +426,8 @@ def get_options(plan: str) -> dict:
 	def vals(dt, field):
 		return sorted({r[0] for r in frappe.get_all(dt, filters={"plan": plan}, fields=[field], as_list=True, limit_page_length=0) if r[0]})
 
-	cohorts, buildings_layouts = set(), {"buildings": set(), "layouts": set(), "lab_types": set()}
+	# layouts: room layouts (classrooms, for preferred_theory_layouts); lab_layouts: lab layouts (for preferred_lab_layouts)
+	cohorts, buildings_layouts = set(), {"buildings": set(), "layouts": set(), "lab_layouts": set(), "lab_types": set()}
 	for r in frappe.get_all("TT Section", filters={"plan": plan}, fields=["required_cohorts", "optional_cohorts"], limit_page_length=0):
 		cohorts.update(split_list(r.required_cohorts or "", upper=True))
 		cohorts.update(split_list(r.optional_cohorts or "", upper=True))
@@ -434,14 +441,15 @@ def get_options(plan: str) -> dict:
 		for f in frappe.get_all("TT Faculty Master", filters={"campus": campus, "disabled": 0}, fields=["faculty_id", "faculty_name"], limit_page_length=0):
 			faculty.setdefault((f.faculty_id or "").lower(), {"faculty_id": (f.faculty_id or "").lower(), "faculty_name": f.faculty_name})
 		cohorts.update(c.upper() for c in frappe.get_all("TT Cohort", filters={"campus": campus, "disabled": 0}, pluck="cohort_id") if c)
-	for r in frappe.get_all("TT Room", filters={"plan": plan}, fields=["building", "layouts", "lab_type"], limit_page_length=0):
+	for r in frappe.get_all("TT Room", filters={"plan": plan}, fields=["building", "layouts", "lab_layouts", "lab_type"], limit_page_length=0):
 		if r.building:
 			buildings_layouts["buildings"].add(r.building)
 		if r.lab_type:
 			buildings_layouts["lab_types"].add(r.lab_type)
 		buildings_layouts["layouts"].update(split_list(r.layouts or "", upper=True))
+		buildings_layouts["lab_layouts"].update(split_list(r.lab_layouts or "", upper=True))
 	return {
-		"programmes": frappe.get_all("TT Programme", filters={"plan": plan}, fields=["program_id", "program_name", "school"], order_by="program_id asc", limit_page_length=0),
+		"programmes": frappe.get_all("TT Programme", filters={"plan": plan}, fields=["meeting_id", "program_name", "school"], order_by="meeting_id asc", limit_page_length=0),
 		# schools of the courses using each category, for school-scoped editing in the UI (school_scope.py decides)
 		"category_schools": _category_schools(plan),
 		"terms": frappe.get_all("TT Term", filters={"plan": plan}, fields=["term_id", "start_date", "end_date"], order_by="start_date asc", limit_page_length=0),

@@ -33,10 +33,8 @@
       <template #trigger>
         <button type="button" class="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-nav-hover" :aria-label="`Account: ${session.full_name || session.user}`">
           <Avatar :label="session.full_name || session.user" :image="session.user_image" size="md" />
-          <span class="hidden text-left leading-tight md:block">
-            <span class="block max-w-[180px] truncate text-[13.5px] font-medium">{{ session.full_name || session.user }}</span>
-            <span class="block text-[11.5px] text-white/75">{{ roleLabel }}</span>
-          </span>
+          <!-- no role label under the name (APU feedback: schools use the app too) -->
+          <span class="hidden max-w-[180px] truncate text-[13.5px] font-medium md:block">{{ session.full_name || session.user }}</span>
           <span class="lucide-chevron-down hidden size-4 text-white/70 md:block" aria-hidden="true" />
         </button>
       </template>
@@ -51,7 +49,7 @@ import { useRouter } from 'vue-router'
 import { Avatar, createResource, Dropdown, useColorScheme } from 'frappe-ui'
 import { useOptionalPlan } from '@/composables/usePlan'
 import { useSettingsDialog } from '@/composables/useSettingsDialog'
-import { logout, session } from '@/session'
+import { logout, planHome, session } from '@/session'
 
 defineEmits(['menu'])
 const plan = useOptionalPlan()
@@ -71,7 +69,7 @@ const planMenu = computed(() => [
       ...(plans.data || []).filter((p) => !planCampus.value || p.campus === planCampus.value).map((p) => ({
         label: p.plan_name,
         icon: p.name === plan?.name ? 'lucide-check' : 'lucide-calendar',
-        onClick: () => router.push({ name: 'Overview', params: { plan: p.name } }),
+        onClick: () => router.push({ name: planHome(), params: { plan: p.name } }),
       })),
       ...(planCampus.value ? [{ label: `All ${planCampus.value} semester plans`, icon: 'lucide-layout-grid', onClick: () => router.push({ name: 'Campus', params: { campus: planCampus.value } }) }] : []),
       { label: 'All campuses', icon: 'lucide-map-pin', onClick: () => router.push({ name: 'Campuses' }) },
@@ -79,11 +77,10 @@ const planMenu = computed(() => [
   },
 ])
 
-const roleLabel = computed(() => (session.is_manager ? 'Programme Office' : session.is_approver ? 'Approver' : 'Viewer'))
 const userMenu = computed(() => [
-  { label: 'Settings', icon: 'lucide-settings', onClick: openSettings },
+  // Settings only for Timetable Admin / Super Admin; no Open Desk link (APU feedback)
+  ...(session.can_open_settings ? [{ label: 'Settings', icon: 'lucide-settings', onClick: openSettings }] : []),
   { label: resolvedColorScheme.value === 'dark' ? 'Light mode' : 'Dark mode', icon: resolvedColorScheme.value === 'dark' ? 'lucide-sun' : 'lucide-moon', onClick: toggleColorScheme },
-  { label: 'Open Desk', icon: 'lucide-app-window', onClick: () => window.open('/app/tt-plan', '_blank') },
   { label: 'Log out', icon: 'lucide-log-out', onClick: logout },
 ])
 </script>

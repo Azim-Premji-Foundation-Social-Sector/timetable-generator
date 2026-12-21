@@ -54,7 +54,7 @@ class AdminRoles(unittest.TestCase):
 		data = roles.get_roles()
 		self.assertEqual(data["campuses"], [self.a])
 		self.assertEqual([s.name for s in data["schools"]], [self.school_a])
-		self.assertEqual(set(data["grantable"]), {"PO_RO", "PO_RW", "PC_RO", "PC_RW", "Timetable Viewer"})
+		self.assertEqual(set(data["grantable"]), {"PO_RW", "PC_RW", "PO_PC_RO", "Timetable Viewer"})
 		self.assertFalse(data["can_manage_roles"])
 		row = roles.save_person_access(self.person, roles=[{"role": "PC_RW", "schools": [self.school_a]}], campuses=[self.a])
 		self.assertEqual({r["role"] for r in row["roles"]}, {"PC_RW", "Timetable Viewer"})
@@ -89,7 +89,7 @@ class AdminRoles(unittest.TestCase):
 		roles.save_person_access(self.person, roles=[{"role": "PO_RW", "schools": [self.school_b]}], campuses=[self.b])
 		frappe.get_doc({"doctype": "TT School", "campus": self.b, "school_code": "SX", "school_name": "X"}).insert()
 		with self.assertRaises(frappe.PermissionError):
-			roles.save_person_access(self.person, roles=[{"role": "Timetable Approver"}])
+			roles.save_person_access(self.person, roles=[{"role": "Timetable Super Admin"}])
 
 	def test_admin_creates_a_staff_account_on_their_campus(self):
 		from timetable_app.api import roles
