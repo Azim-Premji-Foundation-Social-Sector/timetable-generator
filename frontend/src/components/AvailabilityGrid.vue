@@ -21,16 +21,16 @@
               class="h-8 w-full rounded border text-xs transition-colors"
               :class="grid[di][s] ? 'border-transparent bg-[var(--tt-accent)] text-white hover:bg-[var(--tt-accent-strong)]' : 'border-outline-gray-2 bg-surface-base text-ink-gray-4 hover:bg-surface-gray-2'"
               :aria-pressed="grid[di][s]"
-              :aria-label="`${d} ${slotLabel(s)}: ${grid[di][s] ? 'available' : offLabel === '—' ? 'unavailable' : offLabel.toLowerCase()}`"
+              :aria-label="`${d} ${slotLabel(s)}: ${grid[di][s] ? 'available' : numbers || offLabel === '—' ? 'unavailable' : offLabel.toLowerCase()}`"
               @click="toggle(di, s)"
             >
-              {{ grid[di][s] ? 'Free' : offLabel }}
+              {{ numbers ? di * spd + s : grid[di][s] ? 'Free' : offLabel }}
             </button>
           </td>
         </tr>
       </tbody>
     </table>
-    <p class="mt-1 text-xs text-ink-gray-5">{{ total }} of {{ days.length * spd }} slots available. Click a day or slot name to toggle the whole column or row.</p>
+    <p class="mt-1 text-xs text-ink-gray-5">{{ total }} of {{ days.length * spd }} slots available<template v-if="numbers"> (filled)</template>. Click a day or slot name to toggle the whole column or row.</p>
     <AddSlotInline v-if="allowAdd" :disabled="disabled" />
   </div>
 </template>
@@ -47,7 +47,8 @@ const props = defineProps({
   slots: { type: Array, default: () => [] }, // labels
   disabled: Boolean,
   allowAdd: { type: Boolean, default: true },
-  offLabel: { type: String, default: '—' }, // text in a slot that is not free, e.g. Busy for faculty
+  offLabel: { type: String, default: '—' }, // text in a slot that is not free
+  numbers: Boolean, // show each slot's number (day × slots a day + slot) instead of Free / offLabel; filled = available
 })
 const emit = defineEmits(['update:modelValue'])
 const slotIdx = computed(() => [...Array(props.spd).keys()])

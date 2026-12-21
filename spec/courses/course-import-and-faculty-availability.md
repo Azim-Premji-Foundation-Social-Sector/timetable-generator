@@ -11,11 +11,13 @@ How a term's courses get in, and how the Programme Office then marks when each f
    (`tt_section.create_missing_faculty`). The name comes from the campus Faculty Master when the
    person is there. *Can teach evening classes* starts **off**; set it per term on *Faculty availability*.
 3. **Mark busy slots.** The import result says how many faculty still have every slot free and links to
-   *Faculty availability*. That page shows a notice with the count, an **Availability** column
-   (*To check* / *Checked*) and a filter. Opening a person shows the weekly grid: click a slot to toggle
-   **Free / Busy**, or a day or slot name for the whole column or row.
+   *Faculty availability*. That page has no description, no "to check" notice and no load column; it keeps an
+   **Availability** column (*To check* / *Checked*) and a filter. Opening a person shows the weekly grid: each cell
+   shows its **slot number** (day × slots a day + slot, as on Meeting Slots and Semester plan setup), filled when
+   available. Click a slot to switch it, or a day or slot name for the whole column or row. The grid does not use
+   the words Free / Busy.
 4. *Availability checked* ticks itself when anyone changes a day, or adds a faculty member by hand or from a full
-   workbook. Tick it by hand for someone who really is free in every slot. A later import never resets it.
+   workbook. It is not on the edit form (no manual tick). A later import never resets it.
 
 ## Sample template
 `course_plan.download_template(plan)` (GET, needs read access to the term), from the Import dialog and the
