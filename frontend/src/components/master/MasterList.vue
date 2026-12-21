@@ -1,7 +1,7 @@
 <template>
   <section class="tt-card min-w-0">
     <div class="tt-card-h">
-      <div class="min-w-0"><h2>{{ def.label }}</h2><p>{{ def.intro }}</p></div>
+      <div class="min-w-0"><h2>{{ def.label }}</h2><p v-if="def.intro">{{ def.intro }}</p></div>
       <button v-if="canEdit" type="button" class="tt-btn primary" @click="edit(null)">
         <span class="lucide-plus size-[18px]" aria-hidden="true" /> New {{ def.single }}
       </button>

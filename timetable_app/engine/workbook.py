@@ -34,6 +34,7 @@ FILE_COLUMN_NAMES = {
 	"Categories": {"choice_type": "Scheduling_Type", "choice_count": "Scheduling_Count"},
 	# a meeting's programme is what a section's meeting_id (program_ids) matches, so both files call it meeting_id
 	"Meeting Slots": {"program_id": "meeting_id"},
+	"Programs": {"program_id": "meeting_id"},
 }
 
 

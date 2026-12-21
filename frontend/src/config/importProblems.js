@@ -21,7 +21,7 @@ export const PROBLEMS = {
   unknown_school: { title: `School not in ${MD}`, fix: `Use a school code from ${MD} → Schools, or add the school there.` },
   unknown_programme_master: {
     title: `Meeting ID not in ${MD}`,
-    fix: `Use programme IDs from ${MD} → Programmes in the meeting_id column, or add the programme there.`,
+    fix: `Use a Meeting ID from ${MD} → Programmes in the meeting_id column, or add it there.`,
   },
   unknown_cohort: {
     title: `Cohort not in ${MD}`,

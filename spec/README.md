@@ -9,6 +9,7 @@
   Manager role.
 
 ## Master Data
+- [Programmes](master-data/programmes.md) — Meeting ID, and why School and Level are hidden.
 - [Cohorts](master-data/cohorts.md) — cohort fields and the Cohorts upload sheet.
 - [Upload Excel](master-data/upload.md) — which Master Data lists offer the workbook upload.
 - [Faculty](master-data/faculty.md) — faculty fields in Master Data and where the evening flag is set.

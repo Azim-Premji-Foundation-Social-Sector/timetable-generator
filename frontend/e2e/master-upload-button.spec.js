@@ -1,4 +1,5 @@
-// Master Data: Upload Excel is offered on Cohorts, Classrooms & labs and Faculty, not on Schools, Programmes or Slots.
+// Master Data: Upload Excel and Copy from a semester plan are offered on Cohorts, Classrooms & labs and Faculty, not on
+// Schools, Programmes or Slots (small lists kept by hand). No New campus button here (campuses are made on Campuses).
 import { expect, test } from '@playwright/test'
 import { call, login } from './helpers.js'
 
@@ -24,19 +25,23 @@ const copy = () => page.getByRole('button', { name: 'Copy from a semester plan' 
 
 async function openList(list) {
   await page.goto(`/timetable/master-data/${list}?campus=${encodeURIComponent(campus)}`)
-  await expect(copy()).toBeVisible() // header actions have loaded
+  await expect(page.locator('.tt-card-h h2')).toBeVisible() // the list has loaded
+  await page.waitForLoadState('networkidle') // and the header actions with it
+  await expect(page.getByRole('button', { name: 'New campus' })).toHaveCount(0)
 }
 
 for (const list of ['schools', 'programmes', 'slots']) {
-  test(`no Upload Excel on ${list}`, async () => {
+  test(`no Upload Excel or Copy on ${list}`, async () => {
     await openList(list)
     await expect(upload()).toHaveCount(0)
+    await expect(copy()).toHaveCount(0)
   })
 }
 
 for (const list of ['cohorts', 'rooms', 'faculty']) {
   test(`Upload Excel on ${list} still opens the upload panel`, async () => {
     await openList(list)
+    await expect(copy()).toBeVisible()
     await upload().click()
     await expect(page.getByText('Upload master data')).toBeVisible()
   })

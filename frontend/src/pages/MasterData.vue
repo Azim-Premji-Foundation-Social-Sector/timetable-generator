@@ -4,20 +4,17 @@
     <div class="tt-ph">
       <div>
         <h1>Master Data</h1>
-        <p>Lists shared by every timetable cycle on a campus: schools, programmes, cohorts, classrooms, faculty and slots. Set them up once; each cycle’s upload is checked against them.</p>
       </div>
       <div v-if="campus" class="tt-actions items-center">
         <label class="flex items-center gap-2 text-[13px] font-medium text-[var(--tt-muted)]">
           Campus <Select v-model="campusModel" class="min-w-[180px]" :options="campuses" aria-label="Campus" />
         </label>
-        <button v-if="summary.data?.can_add_campus" type="button" class="tt-btn" title="Add another campus" @click="promptCampus">
-          <span class="lucide-map-pin-plus size-[18px]" aria-hidden="true" /> New campus
-        </button>
         <Select v-if="navCollapsed" v-model="listModel" class="min-w-[200px]" :options="listOptions" aria-label="List" />
         <button v-if="canCopy && defs[active].upload !== false" type="button" class="tt-btn" @click="uploadOpen = true">
           <span class="lucide-file-spreadsheet size-[18px]" aria-hidden="true" /> Upload Excel
         </button>
-        <button v-if="canCopy" type="button" class="tt-btn" @click="copyOpen = true">
+        <!-- small lists (schools, programmes, slots) are kept by hand: no Upload Excel and no Copy (APU feedback) -->
+        <button v-if="canCopy && defs[active].upload !== false" type="button" class="tt-btn" @click="copyOpen = true">
           <span class="lucide-copy size-[18px]" aria-hidden="true" /> Copy from a semester plan
         </button>
       </div>
@@ -27,11 +24,9 @@
     <div v-else-if="!summary.data" class="h-80 animate-pulse rounded-[10px] bg-surface-gray-2" />
 
     <section v-else-if="!campus" class="tt-card">
-      <EmptyState icon="lucide-map-pin" title="No campus yet" description="Master data is kept per campus. Add the first campus to start.">
-        <form v-if="summary.data.can_add_campus" class="flex gap-2" @submit.prevent="addCampus">
-          <TextInput v-model="newCampus" placeholder="Campus name, e.g. Bangalore" aria-label="Campus name" />
-          <button type="submit" class="tt-btn primary" :disabled="!newCampus.trim()">Add campus</button>
-        </form>
+      <!-- campuses are created on the Campuses page, not here -->
+      <EmptyState icon="lucide-map-pin" title="No campus yet" description="Master data is kept per campus. Create the campus on the Campuses page first.">
+        <router-link class="tt-btn primary" :to="{ name: 'Campuses' }">Go to Campuses</router-link>
       </EmptyState>
     </section>
 
@@ -56,7 +51,7 @@
 <script setup>
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, call, createListResource, createResource, Dialog, dialog, ErrorMessage, Select, TextInput, toast } from 'frappe-ui'
+import { Button, call, createListResource, createResource, Dialog, dialog, ErrorMessage, Select, toast } from 'frappe-ui'
 import EmptyState from '@/components/EmptyState.vue'
 import MasterList from '@/components/master/MasterList.vue'
 import MasterUpload from '@/components/master/MasterUpload.vue'
@@ -127,31 +122,6 @@ watch(campus, (c, old) => {
   summaryCampus.value = c
   if (c && c !== old) refresh()
 })
-
-const newCampus = ref('')
-async function createCampus(name) {
-  const doc = await call('frappe.client.insert', { doc: { doctype: 'TT Campus', campus_name: name.trim() } })
-  await router.replace({ name: 'MasterData', params: { list: active.value }, query: { campus: doc.name } })
-  summary.reload().catch(() => {})
-  toast.success(`${doc.name} added; its lists start empty`)
-}
-async function addCampus() {
-  try {
-    await createCampus(newCampus.value)
-    newCampus.value = ''
-  } catch (e) {
-    toast.error(errorMessage(e))
-  }
-}
-function promptCampus() {
-  dialog.prompt({
-    title: 'New campus',
-    message: 'Each campus has its own schools, programmes, cohorts, rooms, faculty and slots. Switch between campuses with the Campus picker.',
-    fields: [{ name: 'name', label: 'Campus name', placeholder: 'e.g. Bhopal', required: true }],
-    confirmLabel: 'Add campus',
-    onConfirm: async ({ values }) => createCampus(values.name),
-  })
-}
 
 const uploadOpen = ref(false)
 const reloads = ref(0) // re-mounts the visible list after an import or copy

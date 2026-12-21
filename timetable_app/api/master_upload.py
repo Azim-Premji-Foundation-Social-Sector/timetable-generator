@@ -31,15 +31,16 @@ SPECS = [
 	},
 	{
 		"key": "programmes", "doctype": "TT Programme Master", "sheets": ["Programmes", "Programs"], "code": "program_id",
-		"columns": {"program_id": ["program_id"], "program_name": ["program_name"], "school": ["school_code", "school"],
+		# program_id is the Meeting ID (as the Course Plan's meeting_id); the old program_id header is still read
+		"columns": {"program_id": ["meeting_id", "program_id"], "program_name": ["program_name"], "school": ["school_code", "school"],
 					"level": ["level"], "disabled": ["disabled"]},
 		"types": {"disabled": "check", "level": ("UG", "PG", "Other")}, "links": {"school": "schools"},
 	},
 	{
 		"key": "cohorts", "doctype": "TT Cohort", "sheets": ["Cohorts"], "code": "cohort_id",
-		"columns": {"cohort_id": ["cohort_id", "cohort"], "programme": ["program_id", "programme"],
-					"students": ["students"], "disabled": ["disabled"]},
-		"types": {"students": "int", "disabled": "check"}, "links": {"programme": "programmes"},
+		"columns": {"cohort_id": ["cohort_id", "cohort"], "programme": ["meeting_id", "program_id", "programme"],
+					"disabled": ["disabled"]},
+		"types": {"disabled": "check"}, "links": {"programme": "programmes"},
 	},
 	{
 		"key": "rooms", "doctype": "TT Room Master", "sheets": ["Rooms", "Classrooms"], "code": "room_id",
@@ -66,9 +67,9 @@ LINK_CODE = {"schools": "school_code", "programmes": "program_id"}
 EXAMPLES = {
 	"schools": [["SOD", "School of Development", 0]],
 	"programmes": [["MADEV", "MA Development", "SOD", "PG", 0]],
-	"cohorts": [["MADEV26", "MADEV", 2026, 40, 0]],
+	"cohorts": [["MADEV26", "MADEV", 0]],
 	"rooms": [["B3-1-08", "Hampi 108", "Hampi", "CLASSROOM", 50, "", "U-SHAPE", "", 0]],
-	"faculty": [["jane.doe@apu.edu.in", "Jane Doe", "SOD", "Development", 0, 0]],
+	"faculty": [["jane.doe@apu.edu.in", "Jane Doe", "SOD", 0]],
 	"slots": [[1, "Slot 1", "08:30", "10:30", 1]],
 }
 

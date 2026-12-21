@@ -2,7 +2,7 @@
   <PageHeader class="!min-h-[60px] !px-4 lg:!px-6">
     <div class="flex w-full flex-wrap items-center gap-3 py-2">
       <div class="flex min-w-0 flex-col">
-        <small class="truncate text-xs text-ink-gray-6">
+        <small v-if="trail.length || ctxLine" class="truncate text-xs text-ink-gray-6">
           <template v-for="t in trail" :key="t.label"><router-link :to="t.route" class="hover:text-ink-gray-8 hover:underline">{{ t.label }}</router-link> / </template>{{ ctxLine }}
         </small>
         <b class="truncate text-[15px] font-semibold text-ink-gray-9">{{ title }}</b>
@@ -35,7 +35,8 @@ defineProps({
 const plan = useOptionalPlan()
 const { openSettings } = useSettingsDialog()
 const ctxLine = computed(() => {
-  if (!plan) return 'Programme Office'
+  // outside a semester plan there is no context line: these pages are used by schools too, not only the Programme Office
+  if (!plan) return ''
   const p = plan.overview.data?.plan
   return [p?.campus, p?.plan_name || plan.name].filter(Boolean).join(' · ')
 })

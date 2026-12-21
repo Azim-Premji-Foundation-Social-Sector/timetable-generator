@@ -195,7 +195,7 @@ def master_checks(rows: dict, masters: Masters | None, campus_label: str = "") -
 				if biggest < seats and not any(not m["capacity"] for m in fit):
 					issues.append(_issue("error", "lab_capacity_master", f"{sid} needs a lab for {seats} but the largest suitable lab in the Room Master has {biggest}.", PLAN_SHEET, sid))
 
-	label = {"school": ("unknown_school", "School"), "programme": ("unknown_programme_master", "Programme"), "cohort": ("unknown_cohort", "Cohort")}
+	label = {"school": ("unknown_school", "School"), "programme": ("unknown_programme_master", "Meeting ID"), "cohort": ("unknown_cohort", "Cohort")}
 	for kind, found in unknown.items():
 		code, noun = label[kind]
 		for value, sids in sorted(found.items()):

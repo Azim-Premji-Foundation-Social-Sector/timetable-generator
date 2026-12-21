@@ -85,7 +85,7 @@ test('Terms: add, refuse bad dates, edit and delete', async () => {
 test('Programmes: add, refuse a duplicate ID, edit and delete; the table fills its width', async () => {
   await page.goto(url('programmes'))
   await page.getByRole('button', { name: 'Add programme' }).click()
-  await panel().getByLabel('Programme ID').fill('madev')
+  await panel().getByLabel('Meeting ID').fill('madev')
   await panel().getByLabel('Name').fill('MA Development')
   await panel().getByLabel('School').fill('SOD')
   await panel().getByRole('button', { name: 'Create' }).click()
@@ -98,7 +98,7 @@ test('Programmes: add, refuse a duplicate ID, edit and delete; the table fills i
   expect(table.width).toBeGreaterThanOrEqual(scroller.width - 2)
 
   await page.getByRole('button', { name: 'Add programme' }).click()
-  await panel().getByLabel('Programme ID').fill('MADEV')
+  await panel().getByLabel('Meeting ID').fill('MADEV')
   await panel().getByRole('button', { name: 'Create' }).click()
   await expect(panel().getByText(/MADEV/)).toBeVisible() // duplicate refused, dialog stays open with the message
   await panel().getByRole('button', { name: 'Cancel' }).click()

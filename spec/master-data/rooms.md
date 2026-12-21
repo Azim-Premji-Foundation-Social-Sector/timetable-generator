@@ -39,3 +39,4 @@ older workbook with only `room_layout` (or a Master Data upload with `layouts`) 
   that still says `EITHER` is refused with "type Either is no longer used. Choose Classroom or Lab." Existing
   records keep their value until edited; when edited, choose Classroom or Lab. The solver still reads `EITHER`
   if it gets one, so older generated versions are unaffected.
+- **December 2026:** the "Upload checks compare…" sentence was removed from the Master Data rooms intro.

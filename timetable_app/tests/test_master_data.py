@@ -257,6 +257,27 @@ class MasterData(unittest.TestCase):
 		self.assertIn("room_layout", header)
 		self.assertIn("lab_layout", header)
 
+	def test_template_uses_meeting_id_and_examples_fit_their_columns(self):
+		import io
+
+		import openpyxl
+
+		from timetable_app.api import master_upload
+
+		master_upload.download_template()
+		wb = openpyxl.load_workbook(io.BytesIO(frappe.local.response.filecontent), read_only=True)
+		for ws in wb.worksheets:
+			header, *rows = list(ws.iter_rows(values_only=True))
+			for r in rows:
+				self.assertEqual(len(r), len(header), ws.title)
+		head = lambda name: list(next(wb[name].iter_rows(values_only=True)))  # noqa: E731
+		self.assertEqual(head("Programmes")[0], "meeting_id")
+		self.assertEqual(head("Cohorts"), ["cohort_id", "meeting_id", "disabled"])
+		# an old file with program_id still uploads
+		url = self._file({"Programmes": (["program_id", "program_name"], [["OLDP", "Old"]]), "Cohorts": (["cohort_id", "program_id"], [["OLDC", "OLDP"]])})
+		res = master_upload.import_file(self.campus, url)
+		self.assertEqual(res["total_errors"], 0, res["errors"])
+
 	def test_upload_needs_permission(self):
 		from timetable_app.api import master_upload
 

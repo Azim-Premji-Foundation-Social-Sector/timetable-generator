@@ -11,12 +11,12 @@ export const MASTER_GROUPS = [
   { group: 'Time', icon: 'lucide-clock', lists: ['slots'] },
 ]
 
-// `upload: false` hides Upload Excel while that list is open; these lists are kept by hand.
+// `upload: false` hides Upload Excel and Copy from a semester plan while that list is open: these small lists are
+// kept by hand (a one-time upload is done on the server). Lists have no intro text (APU feedback), except rooms and slots.
 export function masterLists(look, opts) {
   return {
     schools: {
       label: 'Schools', single: 'school', upload: false, icon: 'lucide-landmark', doctype: 'TT School', order: 'school_code asc',
-      intro: 'Schools own programmes, cohorts and faculty. People are tagged with their schools in Settings → Roles & Permissions.',
       fields: ['school_code', 'school_name', 'disabled'],
       search: ['school_code', 'school_name'],
       columns: [
@@ -32,46 +32,40 @@ export function masterLists(look, opts) {
     },
     programmes: {
       label: 'Programmes', single: 'programme', upload: false, icon: 'lucide-book-marked', doctype: 'TT Programme Master', order: 'program_id asc',
-      intro: 'Programmes offered on this campus and the school each belongs to.',
-      fields: ['program_id', 'program_name', 'school', 'level', 'disabled'],
+      // program_id is shown as Meeting ID (what the Course Plan's meeting_id and Meeting Slots use). School and Level
+      // are not shown (APU feedback); values already stored are kept and still decide school-scoped editing.
+      fields: ['program_id', 'program_name', 'disabled'],
       search: ['program_id', 'program_name'],
       columns: [
-        { key: 'program_id', label: 'Programme ID', width: 9, sticky: true, class: 'font-medium text-ink-gray-9' },
+        { key: 'program_id', label: 'Meeting ID', width: 9, sticky: true, class: 'font-medium text-ink-gray-9' },
         { key: 'program_name', label: 'Programme name', width: 20 },
-        { key: 'school', label: 'School', width: 12, format: (r) => look.school(r.school) },
-        { key: 'level', label: 'Level', width: 5 },
         { key: 'disabled', label: 'Disabled', width: 6, format: (r) => yesNo(r.disabled) },
       ],
       form: [
-        { fieldname: 'program_id', label: 'Programme ID', reqd: true, setOnly: true, placeholder: 'MADEV' },
+        { fieldname: 'program_id', label: 'Meeting ID', reqd: true, setOnly: true, placeholder: 'MADEV' },
         { fieldname: 'program_name', label: 'Programme name', placeholder: 'MA Development' },
-        { fieldname: 'school', label: 'School', type: 'select', options: [NONE, ...opts.schools] },
-        { fieldname: 'level', label: 'Level', type: 'select', options: [NONE, 'UG', 'PG', 'Other'] },
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
       ],
     },
     cohorts: {
       label: 'Cohorts', single: 'cohort', icon: 'lucide-users', doctype: 'TT Cohort', order: 'cohort_id asc',
-      intro: 'Student groups as written in the Course_Plan (required and optional cohorts). The school comes from the programme.',
-      fields: ['cohort_id', 'programme', 'school', 'students', 'disabled'],
+      fields: ['cohort_id', 'programme', 'school', 'disabled'],
       search: ['cohort_id'],
       columns: [
         { key: 'cohort_id', label: 'Cohort ID', width: 9, sticky: true, class: 'font-medium text-ink-gray-9' },
         { key: 'programme', label: 'Programme', width: 14, format: (r) => look.programme(r.programme) },
         { key: 'school', label: 'School', width: 10, format: (r) => look.school(r.school) },
-        { key: 'students', label: 'Students', width: 6, align: 'right', format: (r) => r.students || '' },
         { key: 'disabled', label: 'Disabled', width: 6, format: (r) => yesNo(r.disabled) },
       ],
       form: [
         { fieldname: 'cohort_id', label: 'Cohort ID', reqd: true, setOnly: true, placeholder: 'MADEV26' },
         { fieldname: 'programme', label: 'Programme', type: 'select', options: [NONE, ...opts.programmes] },
-        { fieldname: 'students', label: 'Students', type: 'int' },
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
       ],
     },
     rooms: {
       label: 'Classrooms & labs', single: 'room', icon: 'lucide-door-open', doctype: 'TT Room Master', order: 'room_id asc',
-      intro: 'Every room on the campus with its capacity. Upload checks compare Course_Plan capacities and buildings with this list.',
+      intro: 'Every room on the campus with its capacity.',
       fields: ['room_id', 'room_name', 'building', 'room_type', 'capacity', 'lab_type', 'layouts', 'lab_layouts', 'disabled'],
       search: ['room_id', 'room_name', 'building', 'lab_type', 'layouts', 'lab_layouts'],
       columns: [

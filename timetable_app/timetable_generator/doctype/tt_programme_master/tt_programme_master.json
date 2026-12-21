@@ -30,7 +30,7 @@
    "fieldtype": "Data",
    "idx": 2,
    "in_list_view": 1,
-   "label": "Programme ID",
+   "label": "Meeting ID",
    "reqd": 1
   },
   {
@@ -67,7 +67,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-21 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timetable Generator",
  "name": "TT Programme Master",
