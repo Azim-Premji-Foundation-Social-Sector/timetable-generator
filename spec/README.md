@@ -12,7 +12,7 @@
 - [Cohorts](master-data/cohorts.md) — cohort fields and the Cohorts upload sheet.
 - [Upload Excel](master-data/upload.md) — which Master Data lists offer the workbook upload.
 - [Faculty](master-data/faculty.md) — faculty fields in Master Data and where the evening flag is set.
-- [Classrooms & labs](master-data/rooms.md) — room types (Classroom or Lab) and where rooms are kept.
+- [Classrooms & labs](master-data/rooms.md) — room types (Classroom or Lab), Room and Lab layouts, and where rooms are kept.
 
 ## Semester plan
 - [Semester plan setup](plan/semester-plan-setup.md) — dates, week structure and the whole-week slot numbers.

@@ -15,7 +15,7 @@
     <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
       <StatCard v-for="s in summary" :key="s.label" :label="s.label" :value="s.value" :icon="s.icon" />
     </div>
-    <DataTable table-key="rooms" :columns="columns" :rows="rows" :loading="list.list.loading" :search-keys="['room_id', 'room_name', 'building', 'lab_type', 'layouts']"
+    <DataTable table-key="rooms" :columns="columns" :rows="rows" :loading="list.list.loading" :search-keys="['room_id', 'room_name', 'building', 'lab_type', 'layouts', 'lab_layouts']"
       search-placeholder="Search room, building, lab type, layout" :filters="filters" @row-click="edit">
       <template #cell-room_type="{ value }"><Badge size="sm" :theme="value === 'LAB' ? 'blue' : 'gray'" :label="value" /></template>
     </DataTable>
@@ -44,7 +44,7 @@ const plan = usePlan()
 const overlaps = createResource({ url: 'timetable_app.api.scheduler.get_overlapping_plans', method: 'GET', params: { plan: plan.name }, auto: true, onError: () => {} })
 const { canEdit, slots } = useEditing()
 const week = useWeek()
-const list = useRecords('TT Room', ['room_id', 'room_name', 'building', 'room_type', 'capacity', 'lab_type', 'layouts', ...DAY_FIELDS], 'building asc, room_name asc')
+const list = useRecords('TT Room', ['room_id', 'room_name', 'building', 'room_type', 'capacity', 'lab_type', 'layouts', 'lab_layouts', ...DAY_FIELDS], 'building asc, room_name asc')
 const rows = computed(() => list.data || [])
 const summary = computed(() => {
   const r = rows.value
@@ -62,7 +62,9 @@ const columns = computed(() => [
   { key: 'room_name', label: 'Name', width: 15, sticky: true, class: 'font-medium text-ink-gray-9' },
   { key: 'room_type', label: 'Type', width: 7.5, essential: true },
   { key: 'capacity', label: 'Capacity', width: 6, align: 'right', essential: true, format: (r) => (r.room_type === 'LAB' ? '' : r.capacity) },
-  { key: 'layouts', label: 'Layout', width: 10, type: 'chips' },
+  // two layouts, as the Course Plan's preferred_theory_layouts / preferred_lab_layouts and Master Data
+  { key: 'layouts', label: 'Room layout', width: 10, type: 'chips' },
+  { key: 'lab_layouts', label: 'Lab layout', width: 10, type: 'chips' },
   { key: 'lab_type', label: 'Lab type', width: 8 },
   { key: 'building', label: 'Building', width: 10, essential: true },
   ...week.value.days.map((d) => ({ key: d.toLowerCase(), label: d, width: 8.5, type: 'day', spd: week.value.slots_per_day, sortable: false })),
@@ -80,7 +82,10 @@ const fields = computed(() => [
   { group: 'Room', fieldname: 'room_type', label: 'Type', type: 'select', options: [{ label: 'Classroom', value: 'CLASSROOM' }, { label: 'Lab', value: 'LAB' }] },
   { group: 'Room', fieldname: 'capacity', label: 'Capacity', type: 'int', depends: (f) => f.room_type !== 'LAB' },
   { group: 'Room', fieldname: 'lab_type', label: 'Lab type', depends: (f) => f.room_type !== 'CLASSROOM' },
-  { group: 'Room', fieldname: 'layouts', label: 'Layouts', type: 'tags', case: 'upper', options: () => plan.options.data?.layouts || [] },
+  { group: 'Room', fieldname: 'layouts', label: 'Room layout', type: 'tags', case: 'upper', options: () => plan.options.data?.layouts || [], depends: (f) => f.room_type !== 'LAB',
+    description: 'Matched with the Course Plan\'s preferred_theory_layouts.' },
+  { group: 'Room', fieldname: 'lab_layouts', label: 'Lab layout', type: 'tags', case: 'upper', options: () => plan.options.data?.lab_layouts || [], depends: (f) => f.room_type !== 'CLASSROOM',
+    description: 'Matched with the Course Plan\'s preferred_lab_layouts.' },
   { group: 'Weekly availability', fieldname: 'availability', label: 'Click a slot to toggle it; click a day or slot name for the whole column or row.', type: 'availability' },
 ])
 const open = ref(false)

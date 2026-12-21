@@ -377,7 +377,7 @@ def fill_from_master(plan: str) -> dict:
 	have_rooms = set(frappe.get_all("TT Room", filters={"plan": plan}, pluck="room_id"))
 	for r in frappe.get_all(
 		"TT Room Master", filters={"campus": campus, "disabled": 0},
-		fields=["room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts"], order_by="room_id asc",
+		fields=["room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts", "lab_layouts"], order_by="room_id asc",
 	):  # fmt: skip
 		if r.room_id in have_rooms:
 			continue

@@ -72,8 +72,8 @@ export function masterLists(look, opts) {
     rooms: {
       label: 'Classrooms & labs', single: 'room', icon: 'lucide-door-open', doctype: 'TT Room Master', order: 'room_id asc',
       intro: 'Every room on the campus with its capacity. Upload checks compare Course_Plan capacities and buildings with this list.',
-      fields: ['room_id', 'room_name', 'building', 'room_type', 'capacity', 'lab_type', 'layouts', 'disabled'],
-      search: ['room_id', 'room_name', 'building', 'lab_type', 'layouts'],
+      fields: ['room_id', 'room_name', 'building', 'room_type', 'capacity', 'lab_type', 'layouts', 'lab_layouts', 'disabled'],
+      search: ['room_id', 'room_name', 'building', 'lab_type', 'layouts', 'lab_layouts'],
       columns: [
         { key: 'room_id', label: 'Room ID', width: 8, sticky: true, class: 'font-medium text-ink-gray-9' },
         { key: 'room_name', label: 'Room name', width: 16 },
@@ -81,7 +81,9 @@ export function masterLists(look, opts) {
         { key: 'room_type', label: 'Type', width: 7 },
         { key: 'capacity', label: 'Capacity', width: 6, align: 'right' },
         { key: 'lab_type', label: 'Lab type', width: 8 },
-        { key: 'layouts', label: 'Layouts', width: 10, type: 'chips' },
+        // two layouts, as the Course Plan's preferred_theory_layouts / preferred_lab_layouts
+        { key: 'layouts', label: 'Room layout', width: 10, type: 'chips' },
+        { key: 'lab_layouts', label: 'Lab layout', width: 10, type: 'chips' },
         { key: 'disabled', label: 'Disabled', width: 6, format: (r) => yesNo(r.disabled) },
       ],
       form: [
@@ -91,7 +93,8 @@ export function masterLists(look, opts) {
         { fieldname: 'room_type', label: 'Type', type: 'select', options: [{ label: 'Classroom', value: 'CLASSROOM' }, { label: 'Lab', value: 'LAB' }] },
         { fieldname: 'capacity', label: 'Capacity', type: 'int' },
         { fieldname: 'lab_type', label: 'Lab type', depends: (f) => f.room_type !== 'CLASSROOM' },
-        { fieldname: 'layouts', label: 'Layouts', type: 'tags', case: 'upper', options: opts.layouts },
+        { fieldname: 'layouts', label: 'Room layout', type: 'tags', case: 'upper', options: opts.layouts, depends: (f) => f.room_type !== 'LAB' },
+        { fieldname: 'lab_layouts', label: 'Lab layout', type: 'tags', case: 'upper', options: opts.layouts, depends: (f) => f.room_type !== 'CLASSROOM' },
         { fieldname: 'disabled', label: 'Disabled', type: 'check' },
       ],
     },

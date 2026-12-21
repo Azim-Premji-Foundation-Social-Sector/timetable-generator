@@ -266,7 +266,10 @@ class ScenarioBuilder:
 			seen.add(rid)
 			rtype = col(r, "type", "room_type").upper() or "CLASSROOM"
 			cap = col(r, "classroom_capacity", "capacity")
-			layouts = split_list(col(r, "layouts", "room_layout"), upper=True) or None
+			# a classroom's room layout or a lab's lab layout: the solver compares it with the section's preferred
+			# theory or lab layouts. Older workbooks have one layout column, used for labs too.
+			room_layouts = col(r, "layouts", "room_layout")
+			layouts = split_list((col(r, "lab_layouts", "lab_layout") or room_layouts) if rtype == "LAB" else room_layouts, upper=True) or None
 			slots = []
 			try:
 				for d, day in enumerate(self.week.days):

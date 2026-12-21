@@ -237,6 +237,26 @@ class MasterData(unittest.TestCase):
 		self.assertEqual(pv["total_errors"], 0, pv["errors"])
 		self.assertFalse(any(v["create"] for v in pv["lists"].values()), pv["lists"])  # everything matches existing records
 
+	def test_rooms_have_room_and_lab_layouts(self):
+		import io
+
+		import openpyxl
+
+		from timetable_app.api import master_upload
+
+		url = self._file({"Rooms": (["room_id", "room_type", "capacity", "lab_type", "room_layout", "lab_layout"],
+									[["C1", "CLASSROOM", 40, "", "u-shape", ""], ["L1", "LAB", 20, "chem", "", "wet, dry"]])})  # fmt: skip
+		res = master_upload.import_file(self.campus, url)
+		self.assertEqual(res["total_errors"], 0, res["errors"])
+		get = lambda rid: frappe.db.get_value("TT Room Master", {"campus": self.campus, "room_id": rid}, ["layouts", "lab_layouts"])  # noqa: E731
+		self.assertEqual(get("C1"), ("u-shape", ""))  # Master Data keeps layouts as typed
+		self.assertEqual(get("L1"), ("", "wet, dry"))
+		master_upload.download_template()
+		ws = openpyxl.load_workbook(io.BytesIO(frappe.local.response.filecontent), read_only=True)["Rooms"]
+		header = list(next(ws.iter_rows(values_only=True)))
+		self.assertIn("room_layout", header)
+		self.assertIn("lab_layout", header)
+
 	def test_upload_needs_permission(self):
 		from timetable_app.api import master_upload
 

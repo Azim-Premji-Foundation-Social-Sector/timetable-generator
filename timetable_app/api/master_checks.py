@@ -63,9 +63,11 @@ def load_masters(campus: str | None) -> Masters | None:
 
 	rooms = [
 		{**r, "room_type": (r.room_type or "CLASSROOM").upper(), "building": (r.building or "").upper(),
-		 "lab_type": (r.lab_type or "").upper(), "layouts": set(split_list(r.layouts or "", upper=True))}
+		 # a classroom's room layout, a lab's lab layout (as the solver uses them)
+		 "lab_type": (r.lab_type or "").upper(),
+		 "layouts": set(split_list(((r.lab_layouts or r.layouts) if (r.room_type or "").upper() == "LAB" else r.layouts) or "", upper=True))}
 		for r in frappe.get_all("TT Room Master", filters={"campus": name, "disabled": 0},
-								fields=["room_id", "room_type", "capacity", "building", "lab_type", "layouts"], limit_page_length=0)
+								fields=["room_id", "room_type", "capacity", "building", "lab_type", "layouts", "lab_layouts"], limit_page_length=0)
 	]  # fmt: skip
 	return Masters(name, codes("TT School", "school_code"), codes("TT Programme Master", "program_id"), codes("TT Cohort", "cohort_id"), rooms)
 

@@ -45,7 +45,7 @@ SPECS = [
 		"key": "rooms", "doctype": "TT Room Master", "sheets": ["Rooms", "Classrooms"], "code": "room_id",
 		"columns": {"room_id": ["room_id", "id"], "room_name": ["room_name", "name"], "building": ["building"],
 					"room_type": ["room_type", "type"], "capacity": ["capacity", "classroom_capacity"], "lab_type": ["lab_type"],
-					"layouts": ["layouts", "room_layout"], "disabled": ["disabled"]},
+					"layouts": ["room_layout", "layouts"], "lab_layouts": ["lab_layout", "lab_layouts"], "disabled": ["disabled"]},
 		"types": {"capacity": "int", "room_type": ("CLASSROOM", "LAB"), "disabled": "check"}, "links": {},
 	},
 	{
@@ -67,7 +67,7 @@ EXAMPLES = {
 	"schools": [["SOD", "School of Development", 0]],
 	"programmes": [["MADEV", "MA Development", "SOD", "PG", 0]],
 	"cohorts": [["MADEV26", "MADEV", 2026, 40, 0]],
-	"rooms": [["B3-1-08", "Hampi 108", "Hampi", "CLASSROOM", 50, "", "U-SHAPE", 0]],
+	"rooms": [["B3-1-08", "Hampi 108", "Hampi", "CLASSROOM", 50, "", "U-SHAPE", "", 0]],
 	"faculty": [["jane.doe@apu.edu.in", "Jane Doe", "SOD", "Development", 0, 0]],
 	"slots": [[1, "Slot 1", "08:30", "10:30", 1]],
 }

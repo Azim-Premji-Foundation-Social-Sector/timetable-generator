@@ -93,9 +93,9 @@ def plan_rows(plan: str) -> dict[str, list[dict]]:
 		for c in _all("TT Category", plan, ["category_id", "category_name", "choice_type", "choice_count", "allowed_slots", "allowed_days", "preferred_slots", "cross_school"])
 	]  # fmt: skip
 	rows["Rooms"] = [
-		{"id": r.room_id, "name": r.room_name, "type": r.room_type, "classroom_capacity": r.capacity, "room_layout": r.layouts,
+		{"id": r.room_id, "name": r.room_name, "type": r.room_type, "classroom_capacity": r.capacity, "room_layout": r.layouts, "lab_layout": r.lab_layouts,
 		 "lab_type": r.lab_type, "building": r.building, **{f.title(): r[f] for f in DAY_FIELDS}}
-		for r in _all("TT Room", plan, ["room_id", "room_name", "room_type", "capacity", "layouts", "lab_type", "building", *DAY_FIELDS])
+		for r in _all("TT Room", plan, ["room_id", "room_name", "room_type", "capacity", "layouts", "lab_layouts", "lab_type", "building", *DAY_FIELDS])
 	]  # fmt: skip
 	rows["Faculty"] = [
 		{"id": f.faculty_id, "name": f.faculty_name, "program_id": f.program_ids, "Evening?": "Yes" if f.evening else "No",

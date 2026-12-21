@@ -8,7 +8,7 @@ from timetable_app.timetable_generator.utils import clean, ensure_unique_in_camp
 
 class TTRoomMaster(Document):
 	def validate(self):
-		clean(self, "room_id", "room_name", "building", "lab_type", "layouts")
+		clean(self, "room_id", "room_name", "building", "lab_type", "layouts", "lab_layouts")
 		reject_either_room(self)
 		self.room_name = self.room_name or self.room_id
 		self.capacity = max(0, self.capacity or 0)

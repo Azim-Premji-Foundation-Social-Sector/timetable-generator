@@ -100,8 +100,8 @@ def copy_from_plan(plan: str, campus: str) -> dict:
 		cohorts.update(split_list(s.optional_cohorts or "", upper=True))
 	for c in sorted(cohorts - {"ALL"}):
 		add("cohorts", "cohort_id", {"cohort_id": c})
-	for r in get("TT Room", ["room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts"]):
-		add("rooms", "room_id", {k: r[k] for k in ("room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts")})
+	for r in get("TT Room", ["room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts", "lab_layouts"]):
+		add("rooms", "room_id", {k: r[k] for k in ("room_id", "room_name", "building", "room_type", "capacity", "lab_type", "layouts", "lab_layouts")})
 	skipped = []
 	for f in get("TT Faculty", ["faculty_id", "faculty_name", "user"]):
 		fid = (f.faculty_id or "").strip().lower()

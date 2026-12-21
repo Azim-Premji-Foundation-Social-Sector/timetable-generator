@@ -116,7 +116,7 @@ const fields = computed(() => [
   { group: 'Room & schedule preferences', fieldname: 'preferred_theory_buildings', label: 'Preferred buildings (theory)', type: 'tags', case: 'upper', options: () => opt.value.buildings || [] },
   { group: 'Room & schedule preferences', fieldname: 'preferred_theory_layouts', label: 'Preferred layouts (theory)', type: 'tags', case: 'upper', options: () => opt.value.layouts || [] },
   { group: 'Room & schedule preferences', fieldname: 'preferred_lab_buildings', label: 'Preferred buildings (lab)', type: 'tags', case: 'upper', options: () => opt.value.buildings || [] },
-  { group: 'Room & schedule preferences', fieldname: 'preferred_lab_layouts', label: 'Preferred layouts (lab)', type: 'tags', case: 'upper', options: () => opt.value.layouts || [] },
+  { group: 'Room & schedule preferences', fieldname: 'preferred_lab_layouts', label: 'Preferred layouts (lab)', type: 'tags', case: 'upper', options: () => opt.value.lab_layouts || [] },
   { group: 'Room & schedule preferences', fieldname: 'allowed_slots', label: 'Allowed start slots (leave empty for the regular weekday slots)', type: 'slots', emptyText: week.value.regularText },
   { group: 'Dates & notes', fieldname: 'start_date', label: 'Start date', type: 'date' },
   { group: 'Dates & notes', fieldname: 'end_date', label: 'End date', type: 'date' },
