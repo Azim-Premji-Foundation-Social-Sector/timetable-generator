@@ -19,6 +19,17 @@ How a term's courses get in, and how the Programme Office then marks when each f
 4. *Availability checked* ticks itself when anyone changes a day, or adds a faculty member by hand or from a full
    workbook. It is not on the edit form (no manual tick). A later import never resets it.
 
+## Problems in the file (step 3 of the Import dialog)
+- A **status line** first: ready to import (with how many rows), rows that will be skipped, nothing to import, or the
+  file can't be read.
+- **Rows that will be skipped** (duplicate Course_ID + section, section number that isn't a number, a school the
+  uploader can't upload) in a table: row, course, problem, **how to fix**. `preview` returns a `code` per row.
+- **Things to fix before generating** (the Master Data and category checks on the Course Plan after the import)
+  grouped by kind, each with a plain title and how to fix it; notes (warnings) are counted separately. These don't
+  stop the import. Messages say "DEV101 section 1" and "Course_Plan", not internal keys.
+- **Download list of problems (CSV)**: every skipped row and check, with how to fix it.
+- Titles and fixes live in `frontend/src/config/importProblems.js`, keyed by code.
+
 ## Sample template
 `course_plan.download_template(plan)` (GET, needs read access to the term), from the Import dialog and the
 *Course_Plan template* button on Bulk upload. One sheet, **Course_Plan**, with headers only: the exact columns

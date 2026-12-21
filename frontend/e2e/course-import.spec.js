@@ -61,7 +61,7 @@ test('importing courses adds faculty with every slot free', async () => {
   await dialog.getByRole('button', { name: 'Mark faculty busy slots' }).click()
 
   await expect(page).toHaveURL(/\/faculty$/)
-  await expect(page.getByText('2 faculty have every slot free')).toBeVisible()
+  // no "every slot free" notice on the page any more; the Availability column still says To check
   await expect(page.getByText('To check', { exact: true })).toHaveCount(2)
 })
 
@@ -70,12 +70,13 @@ test('marking a busy slot checks that faculty member', async () => {
   const panel = page.getByRole('dialog')
   const first = panel.locator('button[aria-label$=": available"]').first()
   const label = await first.getAttribute('aria-label')
+  const number = await first.textContent()
   await first.click()
-  await expect(panel.getByRole('button', { name: label.replace(': available', ': busy') })).toHaveText('Busy')
+  // cells show slot numbers, not Busy / Free
+  await expect(panel.getByRole('button', { name: label.replace(': available', ': unavailable') })).toHaveText(number)
   await panel.getByRole('button', { name: 'Save' }).click()
   await expect(panel).toBeHidden()
 
-  await expect(page.getByText('1 faculty member has every slot free')).toBeVisible()
   await expect(page.getByText('Checked', { exact: true })).toHaveCount(1)
   const saved = await call(page, 'frappe.client.get_value', { doctype: 'TT Faculty', filters: { plan, faculty_id: 'e2e.one@example.edu' }, fieldname: ['availability_checked'] }, 'GET')
   expect(saved.availability_checked).toBe(1)

@@ -12,6 +12,7 @@ The school rule (school_scope.py) still applies to each row, so a school's PO ca
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 import frappe
@@ -106,6 +107,7 @@ def _plan_items(plan: str, rows: dict[str, list[dict]]) -> list[dict]:
 				"values": {},
 				"changes": [],
 				"message": "",
+				"code": "",  # why a row is skipped: bad_section_number, duplicate, not_your_school
 			}
 			items.append(item)
 			try:
@@ -125,12 +127,13 @@ def _plan_items(plan: str, rows: dict[str, list[dict]]) -> list[dict]:
 			except ValueError:
 				item.update(
 					key=col(r, "course_code"),
+					code="bad_section_number",
 					message=_("Invalid section number '{0}'.").format(col(r, "section_number")),
 				)
 				continue
 			item.update(key=label)
 			if key in seen[sheet]:
-				item["message"] = _("Appears more than once in this file; only the first row is used.")
+				item.update(code="duplicate", message=_("Appears more than once in this file; only the first row is used."))
 				continue
 			seen[sheet].add(key)
 			current = index[sheet].get(key)
@@ -189,11 +192,25 @@ def _school_note(items: list[dict]) -> list[dict]:
 		if school not in mine:
 			i.update(
 				action="error",
+				code="not_your_school",
 				message=_("School {0} is not yours; you can upload courses of {1}.").format(
 					school or _("(blank)"), ", ".join(sorted(mine)) or _("no school")
 				),
 			)
 	return items
+
+
+_SECTION_REF = re.compile(r"(\S+?)__Section_(\d+)")
+
+
+def _readable(issue: dict) -> dict:
+	"""An upload validation as the uploader reads it: "MA101 section 1" (not the internal key), the Excel sheet name,
+	and "Master Data" for the Room Master."""
+
+	def fix(v: str) -> str:
+		return _SECTION_REF.sub(r"\1 section \2", v or "").replace("the Room Master", "Master Data")
+
+	return {**issue, "message": fix(issue["message"]), "ref": fix(issue["ref"]), "sheet": file_sheet_name(issue["sheet"])}
 
 
 # --------------------------------------------------------------------------- endpoints
@@ -220,13 +237,13 @@ def preview(plan: str, file_url: str) -> dict:
 		for s in SHEETS
 	}
 	campus = frappe.db.get_value("TT Plan", plan, "campus")
-	issues = validate_rows(_merged_rows(plan, rows), campus)
+	issues = [_readable(i) for i in validate_rows(_merged_rows(plan, rows), campus)]
 	return {
 		"sheets": {file_sheet_name(s): len(rows[s]) for s in SHEETS},
 		"ignored_sheets": ignored,
 		"counts": counts,
 		"rows": [
-			{k: i[k] for k in ("sheet", "row", "key", "action", "changes", "message")}
+			{k: i[k] for k in ("sheet", "row", "key", "action", "changes", "message", "code")}
 			for i in items
 			if i["action"] != "same"
 		][:500],
