@@ -4,7 +4,6 @@
     <div class="tt-ph">
       <div>
         <h1>{{ campus }} campus</h1>
-        <p>The campus's semester plans, one per timetable cycle.</p>
       </div>
       <div class="tt-actions items-center">
         <button v-if="masters.data?.can_delete_campus" type="button" class="tt-btn danger" @click="deleteCampus"><span class="lucide-trash-2 size-[18px]" aria-hidden="true" /> Delete campus</button>

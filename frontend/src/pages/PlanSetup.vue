@@ -4,7 +4,7 @@
   </PageHead>
   <div v-if="!doc" class="flex justify-center py-20"><Spinner class="size-6" /></div>
   <div v-else class="tt-page tt-narrow space-y-8">
-    <PageIntro title="Semester plan setup" icon="lucide-calendar-cog" description="Semester dates and the weekly slot structure. Terms and Programmes have their own pages in the menu." />
+    <PageIntro title="Semester plan setup" icon="lucide-calendar-cog" />
     <section class="space-y-4">
       <h2 class="font-medium text-ink-gray-8">Semester plan</h2>
       <div class="grid gap-4 sm:grid-cols-3">

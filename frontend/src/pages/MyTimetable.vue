@@ -6,7 +6,6 @@
     <div class="tt-ph">
       <div>
         <h1>My timetable</h1>
-        <p>The weekly timetable of a cohort, faculty member, room or programme, as students and faculty see it.</p>
       </div>
       <div v-if="value" class="tt-actions">
         <button type="button" class="tt-btn" @click="download('timetable_app.api.calendar.download_ics', { plan: plan.name, kind: view, key: value, version })">

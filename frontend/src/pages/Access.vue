@@ -4,7 +4,6 @@
     <div class="tt-ph">
       <div>
         <h1>Users &amp; access</h1>
-        <p>Manage who can use the Timetable app, what they can do, and which campuses and schools they work on.</p>
       </div>
       <div v-if="ready" class="flex gap-2">
         <Button icon-left="lucide-user-round-plus" label="New account" @click="newOpen = true" />

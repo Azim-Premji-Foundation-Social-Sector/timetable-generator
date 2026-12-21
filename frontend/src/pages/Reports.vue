@@ -1,7 +1,7 @@
 <template>
   <PageHead title="Reports & exports" />
   <div class="tt-page tt-narrow space-y-6">
-    <PageIntro title="Reports & exports" icon="lucide-file-spreadsheet" description="Excel outputs for programme offices, faculty and students, plus a free-slot finder." />
+    <PageIntro title="Reports & exports" icon="lucide-file-spreadsheet" />
     <div class="flex flex-wrap items-end gap-3">
       <Select v-model="version" class="w-80" label="Timetable version" :options="versionOptions" placeholder="Choose a version" />
       <p v-if="approved" class="pb-1.5 text-sm text-ink-gray-5">Defaults to the approved version.</p>

@@ -6,7 +6,6 @@
     <div class="tt-ph">
       <div>
         <h1>Change requests</h1>
-        <p>Ask to move a class in the published timetable. The programme office checks the move against the timetable as it is now before applying it.</p>
       </div>
     </div>
 

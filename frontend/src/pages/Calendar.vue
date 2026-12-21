@@ -6,7 +6,6 @@
     <div class="tt-ph">
       <div>
         <h1>Semester calendar</h1>
-        <p>Holidays, one-off room bookings, how many teaching days each weekday gets, and the contact hours each course adds up to.</p>
       </div>
       <div v-if="canEdit" class="tt-actions">
         <button type="button" class="tt-btn primary" @click="editHoliday(null)"><span class="lucide-calendar-x size-[18px]" aria-hidden="true" /> Add holiday</button>

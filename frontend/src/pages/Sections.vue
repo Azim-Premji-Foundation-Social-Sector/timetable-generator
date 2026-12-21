@@ -5,7 +5,7 @@
     <Button v-if="canEdit" variant="solid" icon-left="lucide-plus" label="New section" @click="edit(null)" />
   </PageHead>
   <div class="tt-page">
-    <PageIntro title="Course Plan" icon="lucide-book-open" description="Every section to schedule: course, category, faculty, cohorts and the sessions it needs each week. Click a row to edit." />
+    <PageIntro title="Course Plan" icon="lucide-book-open" />
     <PendingNote :count="pendingCount" />
     <DataTable ref="table" :pending="pending" table-key="course-plan" essential-default :columns="columns" :rows="rows" :loading="list.list.loading"
       :search-keys="['course_code', 'course_name', 'faculty_ids', 'required_cohorts', 'optional_cohorts', 'category', 'school', 'remarks']"

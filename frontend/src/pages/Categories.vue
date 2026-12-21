@@ -3,7 +3,7 @@
     <Button v-if="canEdit" variant="solid" icon-left="lucide-plus" label="New category" @click="edit(null)" />
   </PageHead>
   <div class="tt-page space-y-4">
-    <PageIntro title="Categories" icon="lucide-tags" description="How groups of courses may be scheduled together. The scheduling type decides which cohort overlaps are allowed." />
+    <PageIntro title="Categories" icon="lucide-tags" />
     <PendingNote :count="pendingCount" />
     <div class="grid gap-2 sm:grid-cols-3">
       <div v-for="c in CHOICE_TYPES" :key="c.value" class="rounded-xl border border-outline-gray-2 bg-surface-base p-3 text-sm">

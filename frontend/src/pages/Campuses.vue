@@ -4,7 +4,6 @@
     <div class="tt-ph">
       <div>
         <h1>Campuses</h1>
-        <p>Click a semester plan to open it, or a campus to see all its semester plans. Each campus has its own Master Data and a semester plan for every timetable cycle.</p>
       </div>
       <div class="tt-actions items-center">
         <TextInput v-if="campuses.length > 6" v-model="q" type="search" placeholder="Search campuses" class="w-56" aria-label="Search campuses" />

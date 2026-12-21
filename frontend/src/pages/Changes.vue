@@ -8,8 +8,7 @@
     </template>
   </PageHead>
   <div class="tt-page space-y-5">
-    <PageIntro title="Changes to verify"
-      description="A change by a PO is verified by a PC of the same school, and a PC's change by a PO. Changes apply straight away; rejecting one puts the record back as it was." />
+    <PageIntro title="Changes to verify" />
 
     <ErrorMessage v-if="res.error" :message="errorMessage(res.error)" />
     <template v-else-if="data">

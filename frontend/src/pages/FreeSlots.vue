@@ -6,7 +6,6 @@
     <div class="tt-ph">
       <div>
         <h1>Free slots</h1>
-        <p>When a cohort, faculty member or room has nothing timetabled, e.g. to fit in an extra class, a meeting or a make-up session. Faculty and room availability are taken into account.</p>
       </div>
     </div>
 

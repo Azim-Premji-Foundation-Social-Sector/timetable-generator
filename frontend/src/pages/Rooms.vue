@@ -3,7 +3,7 @@
     <Button v-if="canEdit" variant="solid" icon-left="lucide-plus" label="New room" @click="edit(null)" />
   </PageHead>
   <div class="tt-page">
-    <PageIntro title="Classrooms & labs" icon="lucide-door-open" description="Rooms shared across schools: capacity, type, layout and the slots each room can be used." />
+    <PageIntro title="Classrooms & labs" icon="lucide-door-open" />
     <p v-if="overlaps.data?.length" class="tt-notice mb-4" role="status">
       <span class="ic lucide-calendar-range size-4 shrink-0" aria-hidden="true" />
       <span>

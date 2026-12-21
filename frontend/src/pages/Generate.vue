@@ -1,7 +1,7 @@
 <template>
   <PageHead title="Check & generate" />
   <div class="tt-page tt-narrow space-y-6">
-    <PageIntro title="Check & generate" icon="lucide-play" description="Validate the data, then let the solver build a clash-free timetable in the background." />
+    <PageIntro title="Check & generate" icon="lucide-play" />
     <!-- Running -->
     <section v-if="runningVersion" class="tt-card !gap-4 border-[var(--tt-accent)]">
       <div class="flex items-start gap-3">
