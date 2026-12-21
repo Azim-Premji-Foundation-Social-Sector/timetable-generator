@@ -4,7 +4,7 @@
     <div class="tt-ph">
       <div>
         <h1>Campuses</h1>
-        <p>Choose a campus to see its semester plans and Master Data. Each campus has its own schools, programmes, rooms, faculty and slots, and a semester plan for every timetable cycle.</p>
+        <p>Click a semester plan to open it, or a campus to see all its semester plans. Each campus has its own Master Data and a semester plan for every timetable cycle.</p>
       </div>
       <div class="tt-actions items-center">
         <TextInput v-if="campuses.length > 6" v-model="q" type="search" placeholder="Search campuses" class="w-56" aria-label="Search campuses" />
@@ -26,23 +26,33 @@
     </section>
     <template v-else>
       <div class="tt-card-grid">
-        <router-link v-for="c in shown" :key="c.name" :to="{ name: 'Campus', params: { campus: c.name } }" class="tt-card tt-plan">
-          <div class="flex items-start gap-3">
+        <!-- one click to a plan: each campus card lists its newest semester plans, which open on Course Plan;
+             the campus name (and "All N") opens the Campus page. Not one big link, so the plan links can sit inside. -->
+        <div v-for="c in shown" :key="c.name" class="tt-card tt-plan">
+          <router-link :to="{ name: 'Campus', params: { campus: c.name } }" class="flex items-start gap-3" :title="`${c.name} campus: all its semester plans`">
             <span class="grid size-11 shrink-0 place-items-center rounded-[10px] bg-[var(--tt-accent-soft)] text-[var(--tt-accent)]">
               <span class="lucide-map-pin size-5" aria-hidden="true" />
             </span>
             <div class="min-w-0 flex-1">
               <h2 class="tt-heading truncate text-[18px] font-semibold">{{ c.name }}</h2>
-              <p class="text-[13.5px] text-[var(--tt-muted)]">{{ c.terms.length }} {{ c.terms.length === 1 ? 'term' : 'terms' }}</p>
+              <p class="text-[13.5px] text-[var(--tt-muted)]">{{ c.terms.length }} {{ c.terms.length === 1 ? 'semester plan' : 'semester plans' }}</p>
             </div>
             <span class="lucide-arrow-right size-[18px] text-[var(--tt-accent)]" aria-hidden="true" />
+          </router-link>
+          <div v-if="c.terms.length" class="mt-auto flex flex-col gap-1.5">
+            <router-link v-for="t in c.terms.slice(0, PLANS_ON_CARD)" :key="t.name" :to="{ name: 'Sections', params: { plan: t.name } }"
+              class="flex items-center gap-2 rounded-[8px] border border-[var(--tt-line-soft)] bg-[var(--tt-surface-2)] px-3 py-2 hover:border-[var(--tt-accent)]"
+              :title="`Open ${t.plan_name}`">
+              <span class="lucide-calendar-days size-4 shrink-0 text-[var(--tt-accent)]" aria-hidden="true" />
+              <b class="min-w-0 flex-1 truncate text-[14px]">{{ t.plan_name }}</b>
+              <span class="tt-pill" :class="t.running ? 'acc' : STATUS_PILL[t.status]">{{ t.running ? 'Generating' : t.status }}</span>
+            </router-link>
+            <router-link v-if="c.terms.length > PLANS_ON_CARD" :to="{ name: 'Campus', params: { campus: c.name } }" class="self-start text-[12.5px] font-medium text-[var(--tt-accent)]">
+              All {{ c.terms.length }} semester plans
+            </router-link>
           </div>
-          <div v-if="c.latest" class="mt-auto rounded-[8px] border border-[var(--tt-line-soft)] bg-[var(--tt-surface-2)] px-3 py-2">
-            <div class="text-[12px] text-[var(--tt-muted)]">Latest semester plan</div>
-            <div class="flex items-center gap-2"><b class="min-w-0 flex-1 truncate text-[14px]">{{ c.latest.plan_name }}</b><span class="tt-pill" :class="STATUS_PILL[c.latest.status]">{{ c.latest.status }}</span></div>
-          </div>
-          <p v-else class="mt-auto text-[13px] text-[var(--tt-muted)]">No semester plans yet. Open the campus to set up its Master Data and create the first semester plan.</p>
-        </router-link>
+          <p v-else class="mt-auto text-[13px] text-[var(--tt-muted)]">No semester plans yet. Open the campus to create the first one.</p>
+        </div>
       </div>
 
       <section v-if="orphans.length" class="flex flex-col gap-3">
@@ -66,6 +76,7 @@ import TermCard from '@/components/terms/TermCard.vue'
 import { errorMessage } from '@/utils/api'
 
 const STATUS_PILL = { Setup: '', Ready: 'acc', Generated: 'warn', Finalised: 'ok' }
+const PLANS_ON_CARD = 3 // newest first; the rest are on the Campus page
 const router = useRouter()
 const plans = createResource({ url: 'timetable_app.api.session.list_plans', auto: true, onError: () => {} })
 const masters = createResource({ url: 'timetable_app.api.master_data.get_summary', method: 'GET', auto: true, onError: () => {} })
@@ -73,8 +84,8 @@ const q = ref('')
 const campuses = computed(() => {
   const names = [...new Set([...(masters.data?.campuses || []), ...(plans.data || []).map((p) => p.campus).filter(Boolean)])].sort()
   return names.map((name) => {
-    const terms = (plans.data || []).filter((p) => p.campus === name)
-    return { name, terms, latest: [...terms].sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))[0] || null }
+    const terms = (plans.data || []).filter((p) => p.campus === name).sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))
+    return { name, terms }
   })
 })
 const shown = computed(() => campuses.value.filter((c) => !q.value || c.name.toLowerCase().includes(q.value.toLowerCase())))

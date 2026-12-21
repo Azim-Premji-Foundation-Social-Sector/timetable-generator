@@ -18,7 +18,8 @@ const routes = [
     component: () => import('./components/PlanLayout.vue'),
     props: true,
     children: [
-      { path: '', name: 'Overview', component: () => import('./pages/Overview.vue') },
+      // Overview is skipped: a plan opens straight on its Course Plan. The route name stays so old links and bookmarks still work.
+      { path: '', name: 'Overview', redirect: (to) => ({ name: 'Sections', params: to.params, query: to.query }) },
       { path: 'setup', name: 'PlanSetup', component: () => import('./pages/PlanSetup.vue') },
       { path: 'terms', name: 'Terms', component: () => import('./pages/Terms.vue') },
       { path: 'programmes', name: 'Programmes', component: () => import('./pages/Programmes.vue') },

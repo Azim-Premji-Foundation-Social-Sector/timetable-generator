@@ -3,7 +3,8 @@ export const NAV = [
   {
     group: 'Workspace',
     items: [
-      { label: 'Overview', icon: 'lucide-house', route: 'Overview' },
+      // Overview is skipped (the plan opens on Course Plan); kept hidden so its page title stays defined
+      { label: 'Overview', icon: 'lucide-house', route: 'Overview', hidden: true },
       { label: 'My timetable', icon: 'lucide-user', route: 'MyTimetable' },
     ],
   },

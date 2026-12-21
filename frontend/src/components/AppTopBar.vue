@@ -71,7 +71,7 @@ const planMenu = computed(() => [
       ...(plans.data || []).filter((p) => !planCampus.value || p.campus === planCampus.value).map((p) => ({
         label: p.plan_name,
         icon: p.name === plan?.name ? 'lucide-check' : 'lucide-calendar',
-        onClick: () => router.push({ name: 'Overview', params: { plan: p.name } }),
+        onClick: () => router.push({ name: 'Sections', params: { plan: p.name } }),
       })),
       ...(planCampus.value ? [{ label: `All ${planCampus.value} semester plans`, icon: 'lucide-layout-grid', onClick: () => router.push({ name: 'Campus', params: { campus: planCampus.value } }) }] : []),
       { label: 'All campuses', icon: 'lucide-map-pin', onClick: () => router.push({ name: 'Campuses' }) },

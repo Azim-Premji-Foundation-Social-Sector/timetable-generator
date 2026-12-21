@@ -89,7 +89,7 @@ async function create() {
   try {
     const name = await call('timetable_app.api.data_io.create_plan', { ...form, plan_name: form.plan_name.trim(), academic_year: cycle.value, campus: campusName.value, copy_from: form.copy_from || null, start_date: form.start_date || null, end_date: form.end_date || null })
     open.value = false
-    router.push({ name: form.copy_from ? 'Overview' : 'Sections', params: { plan: name } })
+    router.push({ name: 'Sections', params: { plan: name } })
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
