@@ -197,13 +197,12 @@ class CoursePlanUpload(unittest.TestCase):
 		content = self._template()
 		wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True)
 		header = lambda ws: [c for c in next(ws.iter_rows(values_only=True))]  # noqa: E731
-		file_cols = to_file_sheets({k: (INPUT_SHEETS[k], []) for k in ("Sections", "Categories")})
+		file_cols = to_file_sheets({"Sections": (INPUT_SHEETS["Sections"], [])})
+		self.assertEqual(wb.sheetnames, ["Course_Plan"])  # only the Course_Plan sheet: no categories, guide or example
 		self.assertEqual(header(wb["Course_Plan"]), file_cols["Course_Plan"][0])
-		self.assertEqual(header(wb["Categories"]), file_cols["Categories"][0])
-		self.assertEqual(wb["Course_Plan"].max_row, 1)  # headers only: the example lives on its own sheet
-		example = dict(zip(header(wb["Course_Plan example"]), next(wb["Course_Plan example"].iter_rows(min_row=2, values_only=True)), strict=True))
-		# the example uses this campus's own Master Data
-		self.assertEqual((example["faculty_id"], example["program_ids"], example["school"]), ("ann.lee@example.edu", "PA", "ZA"))
+		self.assertIn("meeting_id", header(wb["Course_Plan"]))
+		self.assertNotIn("program_ids", header(wb["Course_Plan"]))
+		self.assertEqual(wb["Course_Plan"].max_row, 1)  # headers only
 
 		url = self._file(content)
 		pv = course_plan.preview(self.plan, url)
@@ -212,6 +211,16 @@ class CoursePlanUpload(unittest.TestCase):
 		res = course_plan.import_upload(self.plan, url)
 		self.assertFalse(frappe.db.exists("TT Section", {"plan": self.plan}))
 		self.assertEqual(res["skipped"], [])
+
+	def test_meeting_id_and_old_program_ids_header_both_import(self):
+		cols = INPUT_SHEETS["Sections"]
+		old = write_workbook({"Course_Plan": (cols, [[_sec("OLD1").get(c) for c in cols]])})  # program_ids header
+		new = _book([_sec("NEW1")])  # meeting_id header
+		self.assertIn("meeting_id", to_file_sheets({"Sections": (cols, [])})["Course_Plan"][0])
+		self._upload(old)
+		self._upload(new)
+		for code in ("OLD1", "NEW1"):
+			self.assertEqual(frappe.db.get_value("TT Section", {"plan": self.plan, "course_code": code}, "program_ids"), "PA")
 
 	def test_template_needs_read_access(self):
 		from timetable_app.api import course_plan

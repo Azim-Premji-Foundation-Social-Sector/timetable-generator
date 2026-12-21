@@ -1,6 +1,6 @@
 <template>
   <PageHead title="Course Plan">
-    <Button icon-left="lucide-download" label="Export all" @click="download('timetable_app.api.data_io.export_inputs', { plan: plan.name })" />
+    <Button v-if="rows.length" icon-left="lucide-download" label="Export all" @click="download('timetable_app.api.data_io.export_inputs', { plan: plan.name })" />
     <Button v-if="canEdit" icon-left="lucide-file-up" label="Import" @click="importOpen = true" />
     <Button v-if="canEdit" variant="solid" icon-left="lucide-plus" label="New section" @click="edit(null)" />
   </PageHead>
@@ -75,7 +75,7 @@ const columns = [
     { key: 'required_lab_type', label: 'required_lab_type', width: 9.5 },
     { key: 'required_cohorts', label: 'required_cohorts', width: 12, type: 'chips' },
     { key: 'allowed_slots', label: 'allowed_slots', width: 8, type: 'slots', slotTitle },
-    { key: 'program_ids', label: 'program_ids', width: 9, type: 'chips' },
+    { key: 'program_ids', label: 'meeting_id', width: 9, type: 'chips' },
     { key: 'term_id', label: 'term_id', width: 12 },
     { key: 'start_date', label: 'Start date', width: 7.5, type: 'date' },
     { key: 'end_date', label: 'End date', width: 7.5, type: 'date' },
@@ -92,7 +92,7 @@ const uniq = (k) => [...new Set(rows.value.flatMap((r) => splitList(r[k])))].sor
 const filters = computed(() => [
   pendingFilter.value,
   { key: 'category', label: 'category', options: uniq('category') },
-  { key: 'program_ids', label: 'program_ids', options: uniq('program_ids'), match: (r, v) => splitList(r.program_ids).includes(v) },
+  { key: 'program_ids', label: 'meeting_id', options: uniq('program_ids'), match: (r, v) => splitList(r.program_ids).includes(v) },
   { key: 'term_id', label: 'term_id', options: uniq('term_id') },
   { key: 'school', label: 'school', options: uniq('school') },
 ])
@@ -102,7 +102,7 @@ const fields = computed(() => [
   { group: 'Course', fieldname: 'course_name', label: 'Course title', full: true },
   { group: 'Course', fieldname: 'category', label: 'Category', type: 'select', reqd: true, options: (opt.value.categories || []).map((c) => ({ label: `${c.category_name} (${c.choice_type})`, value: c.category_id })) },
   { group: 'Course', fieldname: 'term_id', label: 'Term', type: 'select', options: [{ label: 'Whole semester', value: 'FULL' }, ...(opt.value.terms || []).map((t) => ({ label: t.term_id, value: t.term_id }))] },
-  { group: 'Course', fieldname: 'program_ids', label: 'Programmes', type: 'tags', case: 'upper', options: () => (opt.value.programmes || []).map((p) => ({ label: p.program_name, value: p.program_id })) },
+  { group: 'Course', fieldname: 'program_ids', label: 'Meeting ID', type: 'tags', case: 'upper', options: () => (opt.value.programmes || []).map((p) => ({ label: p.program_name, value: p.program_id })) },
   { group: 'Course', fieldname: 'school', label: 'School' },
   { group: 'Course', fieldname: 'credits', label: 'Credits', type: 'float' },
   { group: 'Course', fieldname: 'group_name', label: 'Group' },

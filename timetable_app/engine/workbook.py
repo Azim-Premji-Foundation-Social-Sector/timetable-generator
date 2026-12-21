@@ -30,7 +30,7 @@ INPUT_SHEETS: dict[str, list[str]] = {
 # Uploads accept both; downloads write only the file names.
 FILE_SHEET_NAMES = {"Sections": "Course_Plan"}
 FILE_COLUMN_NAMES = {
-	"Sections": {"course_code": "Course_ID", "course_name": "Course_Title"},
+	"Sections": {"course_code": "Course_ID", "course_name": "Course_Title", "program_ids": "meeting_id"},
 	"Categories": {"choice_type": "Scheduling_Type", "choice_count": "Scheduling_Count"},
 }
 
@@ -57,7 +57,7 @@ def read_workbook(source: str | bytes | IO[bytes]) -> dict[str, list[dict]]:
 	"""Return {sheet name: [row dict]} for every known input sheet that exists.
 
 	Sheet names are matched case-insensitively. Header cells become dict keys. The new file names
-	(Course_Plan, Course_ID, Course_Title, Scheduling_Type, Scheduling_Count) are read as the internal
+	(Course_Plan, Course_ID, Course_Title, meeting_id, Scheduling_Type, Scheduling_Count) are read as the internal
 	names, so old and new workbooks both work.
 	"""
 	if isinstance(source, bytes):
