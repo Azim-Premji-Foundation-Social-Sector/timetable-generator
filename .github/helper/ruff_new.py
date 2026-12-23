@@ -5,6 +5,7 @@ moved lines do not count as new). Usage, from the app root: python .github/helpe
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,15 @@ def findings(path: str, source: str | None) -> list[dict]:
 	return json.loads(out.stdout or "[]")
 
 
+def safe_repo_path(path: str) -> str | None:
+	"""The path if it stays inside the repository (relative, no '..'), else None."""
+	if os.path.isabs(path) or ".." in path.replace("\\", "/").split("/"):
+		return None
+	root = os.path.realpath(os.getcwd())
+	full = os.path.realpath(os.path.join(root, path))
+	return path if os.path.commonpath([root, full]) == root else None
+
+
 def git(*args: str) -> subprocess.CompletedProcess:
 	return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
 
@@ -31,7 +41,11 @@ def git(*args: str) -> subprocess.CompletedProcess:
 def main(base: str) -> int:
 	changed = git("diff", "--name-only", "--diff-filter=ACMR", base, "--", "*.py").stdout.split()
 	new_total = 0
-	for path in changed:
+	for raw in changed:
+		path = safe_repo_path(raw)
+		if path is None:
+			print(f"skipping path outside the repository: {raw!r}")
+			continue
 		before = git("show", f"{base}:{path}")
 		old = Counter((f["code"], f["message"]) for f in findings(path, before.stdout if before.returncode == 0 else None))
 		with open(path) as fh:

@@ -1,14 +1,25 @@
 from ortools.sat.python import cp_model
 from collections import defaultdict
 from .domain import TimetableScenario
+import os
 import sys
+
+
+def safe_state_path(filepath):
+    """Reject solver state-file paths with '..' parts so they cannot escape their folder."""
+    if filepath is None:
+        return None
+    if ".." in str(filepath).replace("\\", "/").split("/"):
+        raise ValueError(f"Unsafe file path: {filepath!r}")
+    return os.path.normpath(str(filepath))
+
 
 class SolutionProgressTracker(cp_model.CpSolverSolutionCallback):
     
     def __init__(self, session_vars, hint_filepath):
         cp_model.CpSolverSolutionCallback.__init__(self)
         self._session_vars = session_vars
-        self._hint_filepath = hint_filepath
+        self._hint_filepath = safe_state_path(hint_filepath)
         self._solutions = []
         self._start_time = None
         self._best_objective = float('inf')
@@ -1712,6 +1723,7 @@ class TimetableSolver:
         hints = {}
         for suffix, data in self.session_vars.items():
             hints[suffix] = solver.Value(data["start"])
+        filepath = safe_state_path(filepath)
         with open(filepath, 'w') as f:
             json.dump(hints, f, indent=2)
         print(f"Solution hint saved to {filepath} ({len(hints)} sessions)")
@@ -1719,7 +1731,7 @@ class TimetableSolver:
     def load_solution_hint(self, filepath: str):
         """Load a previously saved solution and add as hints to the model."""
         import json
-        import os
+        filepath = safe_state_path(filepath)
         if not os.path.exists(filepath):
             print(f"No hint file found at {filepath}, starting from scratch")
             return
@@ -1857,7 +1869,7 @@ class TimetableSolver:
                     "solutions_found": len(tracker._solutions),
                     "seed_used": seed
                 }
-                with open(metadata_file, 'w') as f:
+                with open(safe_state_path(metadata_file), 'w') as f:
                     json.dump(meta, f, indent=2)
                 print(f"{'⚠️ Stalled' if stalled else '✅ Still improving'} — metadata saved")
             return self._extract_solution(cp_solver)            
