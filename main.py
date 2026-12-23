@@ -1,5 +1,5 @@
 #from src.test_data_factory import create_demo_scenario, create_stress_test_scenario
-from src.solver import TimetableSolver
+from src.solver import TimetableSolver, safe_state_path
 from src.data_loader import ExcelDataLoader
 from src.domain import WorkWeekConfig, TimeSlot, RoomType
 
@@ -90,7 +90,7 @@ def main():
     INPUT_FILE = "data/input/BHPL Jul  26_ Course list template_timetable 2005_26052026_PG Version new1.xlsx"
     datetime_str = datetime.today().strftime('%d%m_%Y%H%M')
     SOLUTION_HINT_SAVE_FILE = f"data/working/solution_hint_{datetime_str}.json"
-    SOLUTION_HINT_FILE = f"data/working/solution_hint.json"
+    SOLUTION_HINT_FILE = safe_state_path("data/working/solution_hint.json")
     TIMETABLE_OUTPUT_DIR = f"data/output/timetables_{datetime_str}"
     dirname = os.path.dirname(INPUT_FILE)      # /a/b
     base, ext = os.path.splitext(os.path.basename(INPUT_FILE))  # ('c', '.txt')
@@ -128,7 +128,7 @@ def main():
     #sys.exit(0)
     # 3. Initialize the Solver
     # relax_on_failure=True allows the solver to show conflicts instead of just saying 'No'
-    METADATA_FILE = "data/working/solution_metadata.json"
+    METADATA_FILE = safe_state_path("data/working/solution_metadata.json")
     #FIRST_TIMEOUT = 5400    # 90 minutes
     FIRST_TIMEOUT = 60    # 60 minutes
     #FIRST_TIMEOUT = 900    # 15 minutes
