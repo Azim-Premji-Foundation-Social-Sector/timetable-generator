@@ -27,6 +27,7 @@ NOT_LISTED = {"TT Role School", "TT Change", "TT Change Request", "TT Entry", "T
 # never shown or edited from this screen. Timetable Approver still approves versions (review.py) but is hidden from
 # Users & access (APU feedback, 2026-12-21); a System Manager gives it in Desk. Timetable Manager is retired.
 HIDDEN_ROLES = {"System Manager", "Administrator", "Guest", "All", "Desk User", "Timetable Approver", "Timetable Manager"}
+MAX_PASSWORD = 512  # Frappe refuses longer ones at sign-in; its own check is in a different place in each version
 # rights offered in the grid; Timetable DocTypes are not submittable, so submit / cancel / amend are not shown
 PTYPES = ["read", "write", "create", "delete"]
 SUBMIT_ONLY = {"submit", "cancel", "amend"}
@@ -465,23 +466,52 @@ def remove_member(role: str, user: str) -> None:
 		frappe.delete_doc("TT Role School", name)  # their schools went with the role
 
 
+def _check_password(password: str):
+	"""Basic checks; the site's password policy is applied by the User record on save."""
+	if not (password or "").strip():
+		frappe.throw(_("Enter a password."))
+	if len(password) > MAX_PASSWORD:
+		frappe.throw(_("The password is too long. Use at most {0} characters.").format(MAX_PASSWORD))
+
+
+@frappe.whitelist(methods=["POST"])
+def set_user_password(user: str, password: str) -> None:
+	"""Set a new password for an existing person and sign them out everywhere. System Manager only: whoever sets a
+	password can sign in as that person, so an Admin could otherwise take over an account with more rights."""
+	_require_admin()
+	doc = _user(user)
+	if not doc.enabled:
+		frappe.throw(_("User {0} is disabled.").format(doc.name))
+	_check_password(password)
+	doc.new_password = password
+	doc.logout_all_sessions = 1
+	doc.save()
+
+
 @frappe.whitelist(methods=["POST"])
 def create_staff_user(
 	email: str, first_name: str, role: str | None = None, last_name: str | None = None, send_welcome_email: int = 1, campuses: list[str] | None = None,
-	schools: list[str] | None = None,
+	schools: list[str] | None = None, password: str | None = None,
 ) -> str:
+	"""Create a sign-in. password (optional): their first password, checked against the site's password policy by the
+	User record; without it they set their own from the welcome email. Without a role the person starts as a Timetable Viewer: Frappe turns an account with no role
+	into a Website User, which is on neither the People list nor a role, so it could not be found again."""
 	scope = _access_scope()
+	role = role or VIEW_ROLE
 	email = (email or "").strip().lower()
 	if not frappe.utils.validate_email_address(email):
 		frappe.throw(_("Enter a valid email address."))
-	if frappe.db.exists("User", email) or frappe.db.exists("User", {"email": email}):
-		frappe.throw(_("A user with {0} already exists. Add them from the Users tab instead.").format(email))
-	if role:
-		_check_role(role)
+	if existing := frappe.db.exists("User", email) or frappe.db.exists("User", {"email": email}):
+		if not frappe.db.get_value("User", existing, "enabled"):
+			frappe.throw(_("{0} already has an account, but it is disabled. Ask a System Manager to enable it.").format(email))
+		frappe.throw(_("{0} already has an account. Use Add people to give them access.").format(email))
+	_check_role(role)
+	if password:
+		_check_password(password)
 	schools = frappe.parse_json(schools) if isinstance(schools, str) else list(schools or [])
 	campuses = frappe.parse_json(campuses) if isinstance(campuses, str) else list(campuses or [])
 	if not _is_system_manager():
-		if role and role not in GRANTABLE_BY_ADMINS:
+		if role not in GRANTABLE_BY_ADMINS:
 			frappe.throw(_("Only a System Manager can give {0}.").format(role), frappe.PermissionError)
 		if scope is not None and (not campuses or not set(campuses) <= scope):
 			frappe.throw(_("Choose the person's campuses from yours: {0}.").format(", ".join(sorted(scope))), frappe.PermissionError)
@@ -490,9 +520,9 @@ def create_staff_user(
 	doc = frappe.get_doc({
 		"doctype": "User", "email": email, "first_name": (first_name or "").strip() or email, "last_name": (last_name or "").strip(),
 		"user_type": "System User", "send_welcome_email": 1 if frappe.utils.cint(send_welcome_email) else 0,
+		"new_password": password or None,
 	}).insert(ignore_permissions=True)  # fmt: skip  -- checked above: System Manager, or an admin within their campuses
-	if role:
-		_give(doc, role)
+	_give(doc, role)
 	if campuses:
 		_set_campuses(doc.name, frappe.parse_json(campuses) if isinstance(campuses, str) else list(campuses))
 	if schools:
@@ -502,13 +532,15 @@ def create_staff_user(
 
 @frappe.whitelist(methods=["GET"])
 def search_users(query: str = "") -> list[dict]:
+	"""Accounts to give access to. Website Users are included: an account whose roles were all removed becomes one, and
+	giving it a Timetable role makes it a System User again."""
 	_access_scope()
 	query = (query or "").strip()
 	like = ["like", f"%{query}%"]
 	or_filters = {"name": like, "email": like, "full_name": like} if query else None
 	return frappe.get_list(
 		"User",
-		filters={"enabled": 1, "user_type": "System User", "name": ("not in", ["Administrator", "Guest"])},
+		filters={"enabled": 1, "name": ("not in", ["Administrator", "Guest"])},
 		or_filters=or_filters,
 		fields=["name", "email", "full_name"],
 		order_by="full_name asc",

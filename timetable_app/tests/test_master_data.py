@@ -16,9 +16,21 @@ class MasterData(unittest.TestCase):
 	def setUpClass(cls):
 		cls._own_connection = _connect()
 		frappe.set_user("Administrator")
+		# The program_id -> meeting_id patch test needs the old column. Upgraded sites still have it, new ones never did.
+		# Added here, before any test data: a table change commits the open transaction.
+		cls._added_program_id = not frappe.db.has_column("TT Programme Master", "program_id")
+		if cls._added_program_id:
+			cls._change_programme_table("add column `program_id` varchar(140)")
+
+	@classmethod
+	def _change_programme_table(cls, change):
+		frappe.db.sql_ddl("alter table `tabTT Programme Master` " + change)
+		frappe.client_cache.delete_value("table_columns::tabTT Programme Master")  # has_column reads this
 
 	@classmethod
 	def tearDownClass(cls):
+		if cls._added_program_id:
+			cls._change_programme_table("drop column `program_id`")
 		if cls._own_connection:
 			frappe.destroy()
 

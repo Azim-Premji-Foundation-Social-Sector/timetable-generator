@@ -107,6 +107,72 @@ class RolesAndPermissions(unittest.TestCase):
 		with self.assertRaises(frappe.ValidationError):  # schools only go with a school role
 			roles.create_staff_user(f"x.{self.code.lower()}@example.com", "X", role="Timetable Viewer", send_welcome_email=0, schools=[self.school])
 
+	def test_account_without_a_role_can_be_found(self):
+		from timetable_app.api import roles
+
+		email = f"norole.{self.code.lower()}@example.com"
+		new = roles.create_staff_user(email, "New", send_welcome_email=0)
+		row = next(p for p in roles.get_people() if p["name"] == new)
+		self.assertEqual([r["role"] for r in row["roles"]], ["Timetable Viewer"])
+		self.assertEqual(frappe.db.get_value("User", new, "user_type"), "System User")
+
+		# all access removed: off the list, but Add people finds the account and can give access again
+		roles.save_person_access(new, roles=[], campuses=[])
+		self.assertNotIn(new, [p["name"] for p in roles.get_people()])
+		self.assertIn(new, [u.name for u in roles.search_users(email)])
+		with self.assertRaisesRegex(frappe.ValidationError, "Use Add people"):
+			roles.create_staff_user(email, "New", send_welcome_email=0)
+		roles.save_person_access(new, roles=[{"role": "Timetable Viewer"}], campuses=[])
+		self.assertIn(new, [p["name"] for p in roles.get_people()])
+
+		frappe.db.set_value("User", new, "enabled", 0)
+		with self.assertRaisesRegex(frappe.ValidationError, "disabled"):
+			roles.create_staff_user(email, "New", send_welcome_email=0)
+
+	def test_first_password(self):
+		from frappe.utils.password import check_password
+
+		from timetable_app.api import roles
+
+		email = f"pw.{self.code.lower()}@example.com"
+		frappe.db.set_single_value("System Settings", {"enable_password_policy": 1, "minimum_password_score": 2})
+		in_test, frappe.in_test = frappe.in_test, False  # Frappe skips its password policy in tests
+		try:
+			for bad in ("password", "   "):
+				with self.assertRaises(frappe.ValidationError):
+					roles.create_staff_user(email, "New", send_welcome_email=0, password=bad)
+			self.assertFalse(frappe.db.exists("User", {"email": email}))
+			new = roles.create_staff_user(email, "New", send_welcome_email=0, password="Violet-Kettle-Orbit-93")
+		finally:
+			frappe.in_test = in_test
+		self.assertEqual(check_password(new, "Violet-Kettle-Orbit-93"), new)
+		self.assertFalse(frappe.db.get_value("User", new, "new_password"))  # only the hash is kept, in __Auth
+
+	def test_set_password_for_existing_person(self):
+		from frappe.utils.password import check_password, update_password
+
+		from timetable_app.api import roles
+
+		update_password(self.user, "Old-Lantern-Harbor-41")
+		frappe.db.set_single_value("System Settings", {"enable_password_policy": 1, "minimum_password_score": 2})
+		in_test, frappe.in_test = frappe.in_test, False  # Frappe skips its password policy in tests
+		try:
+			for bad in ("password", "   ", "", "Violet-Kettle-Orbit-93" * 30):
+				with self.assertRaises(frappe.ValidationError):
+					roles.set_user_password(self.user, bad)
+			self.assertEqual(check_password(self.user, "Old-Lantern-Harbor-41"), self.user)  # unchanged
+			roles.set_user_password(self.user, "Violet-Kettle-Orbit-93")
+		finally:
+			frappe.in_test = in_test
+		self.assertEqual(check_password(self.user, "Violet-Kettle-Orbit-93"), self.user)
+		with self.assertRaises(frappe.AuthenticationError):
+			check_password(self.user, "Old-Lantern-Harbor-41")
+		with self.assertRaises(frappe.ValidationError):
+			roles.set_user_password("Administrator", "Violet-Kettle-Orbit-93")
+		frappe.db.set_value("User", self.user, "enabled", 0)
+		with self.assertRaises(frappe.ValidationError):
+			roles.set_user_password(self.user, "Violet-Kettle-Orbit-93")
+
 	def test_tag_schools(self):
 		from timetable_app.api import roles
 		from timetable_app.school_scope import school_access
@@ -298,6 +364,7 @@ class RolesAndPermissions(unittest.TestCase):
 		frappe.set_user(manager.name)
 		for call in (roles.get_roles, lambda: roles.set_permission("Timetable Viewer", "TT Room", "read", 0),
 					 lambda: roles.create_role("X"), lambda: roles.reset_doctype("TT Room"), lambda: roles.search_users("a"),
+					 lambda: roles.set_user_password(self.user, "Violet-Kettle-Orbit-93"),
 					 lambda: roles.set_user_schools("PO_RW", manager.name, [self.school]), roles.get_people,
 					 lambda: roles.add_access(manager.name, "PO_RW"), lambda: roles.save_person_access(manager.name, [])):  # fmt: skip
 			with self.assertRaises(frappe.PermissionError):
