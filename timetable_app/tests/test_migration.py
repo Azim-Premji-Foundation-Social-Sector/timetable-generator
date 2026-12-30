@@ -1,89 +1,50 @@
-"""Migration tests: the original engine (main.py, src/) and the Frappe app live in one repository.
+"""Migration tests: the scheduling engine and the Frappe app are one package.
 
 Run without Frappe:
-    cd <bench>/apps/timetable-generator && ../../env/bin/python -m unittest timetable_app.tests.test_migration
+    cd <bench>/apps/timetable_app && ../../env/bin/python -m unittest timetable_app.tests.test_migration
 
 These guard that
-* the original command-line code is untouched and still importable,
-* the app runs on the repository's own ``src/`` engine (no stale copies),
-* every solver method / argument the app relies on still exists in ``src/solver.py``
-  (so a rename upstream fails here, not in production),
+* the engine lives inside the installed package, not beside it (no sys.path loading),
+* nothing leaks into the bench environment as a top-level ``src`` or ``main`` module,
+* the command-line generator in ``scripts/`` still imports against the package engine,
+* every solver method / argument the app relies on still exists in ``engine/solver.py``
+  (so a rename fails here, not in production),
 * packaging and the frontend build are independent of the repository folder name.
 """
 
-import importlib
+import importlib.util
 import inspect
-import shutil
-import subprocess
 import sys
 import tomllib
 import unittest
 from pathlib import Path
-from unittest import mock
 
 import timetable_app
-from timetable_app.engine import _upstream, domain, runner, solver
+from timetable_app.engine import domain, runner, solver
 from timetable_app.engine.scenario_builder import ScenarioBuilder
 
-REPO = Path(timetable_app.__file__).resolve().parents[1]
-ORIGINAL_FILES = ["main.py", "requirements.txt", "README.md", "src/__init__.py", "src/domain.py", "src/solver.py", "src/data_loader.py"]
+PACKAGE = Path(timetable_app.__file__).resolve().parent
+REPO = PACKAGE.parent
 
 
-class TestOriginalCodeUntouched(unittest.TestCase):
-	def test_original_files_exist(self):
-		for f in ORIGINAL_FILES:
-			self.assertTrue((REPO / f).is_file(), f"{f} is missing from the repository root")
+class TestEngineIsInThePackage(unittest.TestCase):
+	"""The engine used to be loaded from a ``src/`` folder beside the package, over ``sys.path``."""
 
-	@unittest.skipUnless(shutil.which("git") and (REPO / ".git").exists(), "not a git checkout")
-	def test_original_files_unchanged_from_git(self):
-		tracked = subprocess.run(["git", "ls-files", "--", *ORIGINAL_FILES], cwd=REPO, capture_output=True, text=True, check=True).stdout.split()
-		if not tracked:
-			self.skipTest("original files are not committed in this checkout")
-		diff = subprocess.run(["git", "diff", "--name-only", "HEAD", "--", *tracked], cwd=REPO, capture_output=True, text=True, check=True).stdout.strip()
-		self.assertEqual(diff, "", f"original command-line files were modified: {diff}")
+	def test_engine_modules_live_in_the_package(self):
+		for mod in (solver, domain, runner):
+			self.assertEqual(Path(mod.__file__).resolve().parent, PACKAGE / "engine", mod.__name__)
 
-	def test_original_engine_imports(self):
-		for mod in ("src.domain", "src.solver", "src.data_loader"):
-			importlib.import_module(mod)
+	def test_solver_and_domain_are_real_modules_not_shims(self):
+		self.assertIn("class TimetableSolver", (PACKAGE / "engine" / "solver.py").read_text())
+		self.assertIn("class TimetableScenario", (PACKAGE / "engine" / "domain.py").read_text())
 
-	def test_main_py_imports_without_running(self):
-		spec = importlib.util.spec_from_file_location("timetable_main_check", REPO / "main.py")
-		module = importlib.util.module_from_spec(spec)
-		spec.loader.exec_module(module)  # __name__ != "__main__", so main() is not executed
-		self.assertTrue(callable(module.main))
-
-
-class TestAppUsesRepositoryEngine(unittest.TestCase):
-	def test_solver_is_src_solver(self):
-		import src.solver
-
-		self.assertIs(solver.TimetableSolver, src.solver.TimetableSolver)
-		self.assertEqual(Path(src.solver.__file__).resolve(), (REPO / "src" / "solver.py").resolve())
-
-	def test_domain_models_are_src_models(self):
-		import src.domain
-
-		for name in ("Course", "Section", "TeachingLocation", "TimetableScenario", "CourseCategory", "Term"):
-			self.assertIs(getattr(domain, name), getattr(src.domain, name), name)
-		self.assertTrue(issubclass(domain.Faculty, src.domain.Faculty))
-
-	def test_no_engine_copies_in_app(self):
-		engine = REPO / "timetable_app" / "engine"
-		for f in ("solver.py", "domain.py"):
-			self.assertNotIn("class TimetableSolver", (engine / f).read_text())
-			self.assertNotIn("class TimetableScenario", (engine / f).read_text())
-
-	def test_loader_rejects_missing_engine(self):
-		with mock.patch.object(_upstream, "SRC_DIR", REPO / "does-not-exist"):
-			with self.assertRaises(ImportError):
-				_upstream.load("solver")
-
-	def test_loader_rejects_shadowing_src_package(self):
-		fake = type(sys)("src")
-		fake.__file__ = "/somewhere/else/src/__init__.py"
-		with mock.patch.dict(sys.modules, {"src": fake}):
-			with self.assertRaises(ImportError):
-				_upstream.load("solver")
+	def test_repository_root_holds_no_importable_module(self):
+		"""The editable install puts the repository root on sys.path, so anything importable there is
+		visible to every app in the bench. ``src/`` and ``main.py`` used to sit here and shadow, or be
+		shadowed by, any other package of the same name."""
+		self.assertEqual([p.name for p in REPO.glob("*.py")], [])
+		packages = [d.name for d in REPO.iterdir() if d.is_dir() and (d / "__init__.py").exists()]
+		self.assertEqual(packages, ["timetable_app"], f"importable from the repository root: {packages}")
 
 	def test_faculty_programmes_reach_the_solver(self):
 		from timetable_app.tests.test_engine import rows
@@ -93,11 +54,32 @@ class TestAppUsesRepositoryEngine(unittest.TestCase):
 		r["Meeting Slots"] = [{"program_id": "MA", "term_id": "MA_T1", "meeting_slots": "14", "attendee_type": "FACULTY_ONLY"}]
 		sc = ScenarioBuilder(r).build().scenario
 		fac = next(f for f in sc.faculty if f.id == "a@x.edu")
-		self.assertEqual(getattr(fac, "program_ids", None), ["MA"])  # what src/solver.py reads
+		self.assertEqual(getattr(fac, "program_ids", None), ["MA"])  # what engine/solver.py reads
+
+
+class TestCommandLineStillWorks(unittest.TestCase):
+	"""``scripts/timetable_cli.py`` is the original generator; it now imports the packaged engine."""
+
+	SCRIPTS = REPO / "scripts"
+
+	def test_scripts_exist(self):
+		for f in ("timetable_cli.py", "data_loader.py"):
+			self.assertTrue((self.SCRIPTS / f).is_file(), f"scripts/{f} is missing")
+
+	@unittest.skipUnless(importlib.util.find_spec("pandas"), "pandas is not installed")
+	def test_cli_imports_without_running(self):
+		spec = importlib.util.spec_from_file_location("tt_cli_check", self.SCRIPTS / "timetable_cli.py")
+		module = importlib.util.module_from_spec(spec)
+		sys.path.insert(0, str(self.SCRIPTS))  # as `python scripts/timetable_cli.py` does, for `import data_loader`
+		try:
+			spec.loader.exec_module(module)  # __name__ != "__main__", so main() is not executed
+		finally:
+			sys.path.remove(str(self.SCRIPTS))
+		self.assertTrue(callable(module.main))
 
 
 class TestSolverContract(unittest.TestCase):
-	"""Every method and keyword argument the app calls on src/solver.py must exist."""
+	"""Every method and keyword argument the app calls on engine/solver.py must exist."""
 
 	CALLS = {
 		"create_variables": [],
@@ -121,7 +103,7 @@ class TestSolverContract(unittest.TestCase):
 	def test_methods_and_arguments(self):
 		for name, args in self.CALLS.items():
 			fn = getattr(solver.TimetableSolver, name, None)
-			self.assertIsNotNone(fn, f"src/solver.py no longer has TimetableSolver.{name}")
+			self.assertIsNotNone(fn, f"engine/solver.py no longer has TimetableSolver.{name}")
 			params = inspect.signature(fn).parameters
 			for a in args:
 				self.assertIn(a, params, f"TimetableSolver.{name} no longer accepts '{a}'")

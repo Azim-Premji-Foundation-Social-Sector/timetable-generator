@@ -3,7 +3,7 @@ import numpy as np
 import sys
 from pprint import PrettyPrinter
 from typing import List, Tuple, Dict, Set
-from .domain import (
+from timetable_app.engine.domain import (
     TimetableScenario, WorkWeekConfig, TeachingLocation, Faculty, 
     Course, Section, Cohort, RoomType,  TimeSlot, CourseCategory,
     Program, Term, ProgramTermMeetingSlots

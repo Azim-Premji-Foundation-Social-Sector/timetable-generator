@@ -1,7 +1,7 @@
 #from src.test_data_factory import create_demo_scenario, create_stress_test_scenario
-from src.solver import TimetableSolver, safe_state_path
-from src.data_loader import ExcelDataLoader
-from src.domain import WorkWeekConfig, TimeSlot, RoomType
+from timetable_app.engine.solver import TimetableSolver, safe_state_path
+from data_loader import ExcelDataLoader
+from timetable_app.engine.domain import WorkWeekConfig, TimeSlot, RoomType
 
 import sys
 import traceback
@@ -481,7 +481,7 @@ def verify_room_capacity_constraints(config, scenario, time_table):
         return True
 
 def verify_room_types_constraints(config, scenario, time_table):
-    from src.domain import RoomType, LabType
+    from timetable_app.engine.domain import RoomType, LabType
     
     violations = []
     
@@ -1099,7 +1099,7 @@ def _cohort_terms(cohort_id, time_table, scenario):
     if has_full:
         all_starts = [t.start_date for t in scenario.terms]
         all_ends   = [t.end_date   for t in scenario.terms]
-        from src.domain import Term
+        from timetable_app.engine.domain import Term
         full_term = Term(
             term_id='FULL',
             start_date=min(all_starts) if all_starts else date_type(2026,1,1),
@@ -1315,7 +1315,7 @@ def generate_cohort_skeletons(time_table, config, scenario):
     return cohort_timetables
 
 def verify_no_cohort_conflicts_constraints(config, scenario, time_table):
-    from src.domain import CourseCategory
+    from timetable_app.engine.domain import CourseCategory
     
     violations = []
     
