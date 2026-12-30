@@ -77,11 +77,17 @@ function deleteCampus() {
   const c = props.campus
   if (terms.value.length) {
     // the server refuses too; say why before asking for the name
+    const [first] = terms.value
+    const names = terms.value.slice(0, 5).map((t) => t.plan_name).join(', ')
+    const more = terms.value.length > 5 ? ` and ${terms.value.length - 5} more` : ''
     return dialog.confirm({
       title: `${c} still has semester plans`,
-      message: `Delete or move its ${terms.value.length} ${terms.value.length === 1 ? 'semester plan' : 'semester plans'} first, then delete the campus.`,
+      message: `Delete these first: ${names}${more}. Use Delete semester plan on each one's Semester plan setup, or choose another campus there to move it.`,
       icon: 'lucide-info',
-      actions: [{ label: 'OK', variant: 'solid' }],
+      actions: [
+        { label: 'Close' },
+        { label: terms.value.length === 1 ? 'Open the plan' : 'Open the first plan', variant: 'solid', onClick: ({ close }) => { close(); router.push({ name: 'PlanSetup', params: { plan: first.name } }) } },
+      ],
     })
   }
   dialog.prompt({

@@ -58,7 +58,8 @@ Errors show under the field (no browser tooltips). Server errors show at the bot
   campus and delete permission on it, then deletes its Master Data (cohorts, faculty, programmes, schools,
   rooms, slots, in that order), then the campus. Each record is deleted with normal permission checks.
 - **Refused when:**
-  - the campus has terms, including terms the user can't see. Delete or move them first.
+  - the campus has semester plans, including ones the user can't see. The dialog names them; delete or move each
+    one on its [Semester plan setup](../plan/semester-plan-setup.md) first.
   - people are limited to the campus by a User Permission. Removing it would give them every campus, so
     their access is changed by hand in Settings → Roles first.
 - **Confirmation:** the user types the campus name. The dialog says how many Master Data records will go.

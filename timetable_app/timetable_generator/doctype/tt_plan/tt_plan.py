@@ -154,6 +154,12 @@ class TTPlan(Document):
 	def on_trash(self):
 		if frappe.db.exists("TT Version", {"plan": self.name, "run_status": ("in", ["Queued", "Running"])}):
 			frappe.throw(_("A timetable is being generated for this semester plan. Cancel it first."))
+		# read the stored values: this copy may be older. Reopening keeps active_version, so the status decides.
+		status, frozen = frappe.db.get_value("TT Plan", self.name, ["status", "frozen"]) or (None, 0)
+		if status == "Finalised":
+			frappe.throw(_("This semester plan has a published timetable. Reopen it on Versions & review before deleting it."), title=_("Published"))
+		if frozen:
+			frappe.throw(_("This semester plan is frozen. Unfreeze it on Changes to verify before deleting it."), title=_("Frozen"))
 		frappe.db.set_value("TT Plan", self.name, "active_version", None, update_modified=False)
 		for dt in PLAN_DOCTYPES:
 			frappe.db.delete(dt, {"plan": self.name})

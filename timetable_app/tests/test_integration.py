@@ -76,7 +76,7 @@ class TimetableIntegration(unittest.TestCase):
 		frappe.cache.delete_keys("tt_cancel::")
 		for v in frappe.get_all("TT Version", filters={"plan": self.plan}, pluck="name"):
 			frappe.db.set_value("TT Version", v, {"approval_status": "Draft", "run_status": "Completed"})
-		frappe.db.set_value("TT Plan", self.plan, {"active_version": None, "status": "Setup"})
+		frappe.db.set_value("TT Plan", self.plan, {"active_version": None, "status": "Setup", "frozen": 0})
 		frappe.delete_doc("TT Plan", self.plan, force=1, ignore_permissions=True)
 		frappe.delete_doc("File", self.file.name, force=1, ignore_permissions=True)
 		if self._made_campus and not frappe.db.exists("TT Plan", {"campus": "Test"}):
