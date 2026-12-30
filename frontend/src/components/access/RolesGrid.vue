@@ -41,6 +41,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Avatar, Tooltip } from 'frappe-ui'
+import { KIND_LABEL } from '@/components/access/access'
 
 const props = defineProps({
   roles: { type: Array, default: () => [] }, // get_roles rows
@@ -51,9 +52,9 @@ const emit = defineEmits(['open', 'new'])
 
 // group headings only, no sub-text (APU feedback); each role card carries its own one-line description
 const GROUPS = [
-  { kind: 'app', label: 'Timetable roles', icon: 'lucide-shield' },
-  { kind: 'school', label: 'Program Co-ordinator roles', icon: 'lucide-school' },
-  { kind: 'other', label: 'Custom roles', icon: 'lucide-sliders-horizontal' },
+  { kind: 'app', label: KIND_LABEL.app, icon: 'lucide-shield' },
+  { kind: 'school', label: KIND_LABEL.school, icon: 'lucide-school' },
+  { kind: 'other', label: KIND_LABEL.other, icon: 'lucide-sliders-horizontal' },
 ]
 const groups = computed(() => GROUPS.map((g) => ({ ...g, items: props.roles.filter((r) => r.kind === g.kind) })))
 const holders = (role) => props.people.filter((p) => p.roles.some((r) => r.role === role))

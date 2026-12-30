@@ -5,10 +5,9 @@ import frappe
 from timetable_app.school_scope import SCHOOL_ROLES
 
 ROLES = {
-	"Timetable Super Admin": "Programme office on every campus: semester plans, generating and adjusting timetables, "
-	"schools, Master Data and people's school access.",
-	"Timetable Admin": "Programme office on their campuses: semester plans, generating and adjusting timetables, "
-	"schools, Master Data and people's school access.",
+	# shown on Users & access; the Super Admin and Admin wording is APU's
+	"Timetable Super Admin": "Admin access to every campus",
+	"Timetable Admin": "Admin access to their campus",
 	"Timetable Approver": "Reviews and approves timetable versions.",
 	"Timetable Viewer": "Can sign in and view timetables on their campus.",
 	# school roles: which schools each holder works on is tagged per person (TT Role School)

@@ -24,11 +24,23 @@ export function schoolLabeller(schools) {
   }
 }
 
-// one person's state, worked out once for the table, filters and summary tiles
-export function personStatus(p) {
-  if (!p.enabled) return { key: 'disabled', label: 'Disabled', theme: 'gray' }
-  if (p.roles.some((r) => r.school_role && !r.schools.length)) return { key: 'attention', label: 'Needs school level access', theme: 'amber' }
-  return { key: 'active', label: 'Active', theme: 'green' }
+// the states a person can be in, in the order the status filter lists them
+export const STATUS = {
+  active: { key: 'active', label: 'Active', theme: 'green' },
+  attention: { key: 'attention', label: 'Needs school level access', theme: 'amber' },
+  none: { key: 'none', label: 'No access', theme: 'gray' },
+  disabled: { key: 'disabled', label: 'Disabled', theme: 'gray' },
 }
 
-export const KIND_LABEL = { app: 'Timetable roles', school: 'Program Co-ordinator roles', other: 'Custom roles' }
+// accounts whose access was removed stay on the list, with no roles
+export const hasAccess = (p) => p.roles.length > 0
+
+// one person's state, worked out once for the table and its filter
+export function personStatus(p) {
+  if (!p.enabled) return STATUS.disabled
+  if (!hasAccess(p)) return STATUS.none
+  if (p.roles.some((r) => r.school_role && !r.schools.length)) return STATUS.attention
+  return STATUS.active
+}
+
+export const KIND_LABEL = { app: 'Timetable roles', school: 'Programme office and Programme Co-ordinator roles', other: 'Custom roles' }

@@ -64,7 +64,7 @@
     </div>
 
     <template #footer>
-      <Button v-if="person && person.editable !== false" label="Remove all access" theme="red" variant="ghost" @click="removeAll" />
+      <Button v-if="person && person.editable !== false && (person.roles.length || person.campuses.length)" label="Remove all access" theme="red" variant="ghost" @click="removeAll" />
       <Button v-if="person && canSetPassword" label="Set password" icon-left="lucide-key-round" variant="ghost" @click="passwordOpen = true" />
       <span v-if="user && dirty" class="text-xs text-ink-gray-5" :class="{ 'ml-auto': !person }">Unsaved changes</span>
       <div class="ml-auto flex gap-2">
@@ -201,7 +201,7 @@ async function save() {
 function removeAll() {
   dialog.danger({
     title: `Remove all access for ${props.person.full_name || props.person.name}?`,
-    message: 'They lose every Timetable role, campus and school. Their account itself stays.',
+    message: 'They lose every Timetable role, campus and school. Their account stays on the People list as No access.',
     confirmLabel: 'Remove access',
     onConfirm: async () => {
       await api('timetable_app.api.roles.save_person_access', { user: props.person.name, roles: [], campuses: [] })

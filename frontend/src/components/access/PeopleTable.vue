@@ -6,7 +6,7 @@
       </TextInput>
       <Select v-model="roleFilter" :options="roleOptions" class="w-full sm:w-52" aria-label="Filter by role" />
       <Select v-model="campusFilter" :options="campusOptions" class="w-full sm:w-44" aria-label="Filter by campus" />
-      <TabButtons v-model="statusFilter" :options="STATUS_OPTIONS" />
+      <Select v-model="statusFilter" :options="STATUS_OPTIONS" class="w-full sm:w-60" aria-label="Filter by status" />
       <span class="ml-auto text-sm text-ink-gray-5 tabular-nums">{{ shown.length }} of {{ people.length }}</span>
     </div>
 
@@ -38,11 +38,13 @@
               <td class="px-4 py-3">
                 <div class="flex max-w-[280px] flex-wrap gap-1">
                   <Badge v-for="r in p.roles" :key="r.role" :label="r.role" :theme="r.school_role ? 'blue' : 'gray'" variant="subtle" size="sm" />
+                  <span v-if="!p.roles.length" class="text-ink-gray-4">—</span>
                 </div>
               </td>
               <td class="px-4 py-3 text-ink-gray-7">
                 <span v-if="p.campuses.length">{{ p.campuses.join(', ') }}</span>
-                <span v-else class="text-ink-gray-5">All campuses</span>
+                <span v-else-if="hasAccess(p)" class="text-ink-gray-5">All campuses</span>
+                <span v-else class="text-ink-gray-4">—</span>
               </td>
               <td class="px-4 py-3 text-ink-gray-7">
                 <template v-if="schoolLine(p)">
@@ -64,27 +66,27 @@
       </div>
       <EmptyState v-if="!shown.length" class="m-4" icon="lucide-users"
         :title="people.length ? 'No one matches these filters' : 'No one has access yet'"
-        :description="people.length ? 'Try another role, campus or search.' : 'Add people to give them a role, campuses and schools.'" />
+        :description="people.length ? 'Try another role, campus, status or search.' : 'Add people to give them a role, campuses and schools.'" />
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Avatar, Badge, Select, TabButtons, TextInput } from 'frappe-ui'
+import { Avatar, Badge, Select, TextInput } from 'frappe-ui'
 import EmptyState from '@/components/EmptyState.vue'
-import { personStatus, schoolLabeller } from '@/components/access/access'
+import { hasAccess, personStatus, schoolLabeller, STATUS } from '@/components/access/access'
 
 const props = defineProps({
   people: { type: Array, default: () => [] }, // get_people rows
   roles: { type: Array, default: () => [] }, // [{ role, kind }]
   campuses: { type: Array, default: () => [] },
   schools: { type: Array, default: () => [] },
-  status: { type: String, default: 'all' }, // start filter: all | attention
+  status: { type: String, default: '' }, // start filter: a STATUS key, or '' for all
 })
 const emit = defineEmits(['open'])
 
-const STATUS_OPTIONS = [{ label: 'All', value: 'all' }, { label: 'Needs school level access', value: 'attention' }]
+const STATUS_OPTIONS = [{ label: 'All statuses', value: '' }, ...Object.values(STATUS).map((s) => ({ label: s.label, value: s.key }))]
 const search = ref('')
 const roleFilter = ref('')
 const campusFilter = ref('')
@@ -108,7 +110,7 @@ const shown = computed(() => {
     (!q || `${p.full_name} ${p.email} ${p.name}`.toLowerCase().includes(q))
     && (!roleFilter.value || p.roles.some((r) => r.role === roleFilter.value))
     // a person not limited to a campus sees every campus
-    && (!campusFilter.value || !p.campuses.length || p.campuses.includes(campusFilter.value))
-    && (statusFilter.value !== 'attention' || personStatus(p).key === 'attention'))
+    && (!campusFilter.value || (hasAccess(p) && !p.campuses.length) || p.campuses.includes(campusFilter.value))
+    && (!statusFilter.value || personStatus(p).key === statusFilter.value))
 })
 </script>

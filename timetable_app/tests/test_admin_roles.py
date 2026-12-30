@@ -105,6 +105,21 @@ class AdminRoles(unittest.TestCase):
 		self.assertEqual(frappe.get_all("User Permission", filters={"user": user, "allow": "TT Campus"}, pluck="for_value"), [self.a])
 		self.assertIn(user, [p["name"] for p in roles.get_people()])  # no role chosen: still listed for this Admin
 
+	def test_admin_removes_and_gives_back_access(self):
+		from timetable_app.api import roles
+
+		viewer = [{"role": "Timetable Viewer"}]
+		frappe.set_user(self.admin)
+		roles.save_person_access(self.person, roles=viewer, campuses=[self.a])
+		row = roles.save_person_access(self.person, roles=[], campuses=[])
+		self.assertEqual((row["name"], row["roles"], row["editable"]), (self.person, [], True))  # still listed
+		with self.assertRaises(frappe.PermissionError):
+			roles.save_person_access(self.elsewhere, roles=[], campuses=[])  # someone on another campus
+		with self.assertRaises(frappe.PermissionError):
+			roles.save_person_access(self.person, roles=viewer, campuses=[])  # access again only on their campus
+		row = roles.save_person_access(self.person, roles=viewer, campuses=[self.a])
+		self.assertEqual(row["campuses"], [self.a])
+
 	def test_session_flags(self):
 		from timetable_app.api.session import get_session
 
