@@ -157,7 +157,7 @@ class RolesAndPermissions(unittest.TestCase):
 		frappe.db.set_single_value("System Settings", {"enable_password_policy": 1, "minimum_password_score": 2})
 		in_test, frappe.in_test = frappe.in_test, False  # Frappe skips its password policy in tests
 		try:
-			for bad in ("password", "   ", ""):
+			for bad in ("password", "   ", "", "Violet-Kettle-Orbit-93" * 30):
 				with self.assertRaises(frappe.ValidationError):
 					roles.set_user_password(self.user, bad)
 			self.assertEqual(check_password(self.user, "Old-Lantern-Harbor-41"), self.user)  # unchanged

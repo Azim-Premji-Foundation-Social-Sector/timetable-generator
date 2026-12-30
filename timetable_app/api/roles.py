@@ -13,7 +13,6 @@ import frappe
 from frappe import _
 from frappe.core.page.permission_manager import permission_manager as pm
 from frappe.permissions import setup_custom_perms
-from frappe.utils.password import validate_password_size
 
 from timetable_app.school_scope import SCHOOL_ROLES
 
@@ -28,6 +27,7 @@ NOT_LISTED = {"TT Role School", "TT Change", "TT Change Request", "TT Entry", "T
 # never shown or edited from this screen. Timetable Approver still approves versions (review.py) but is hidden from
 # Users & access (APU feedback, 2026-12-21); a System Manager gives it in Desk. Timetable Manager is retired.
 HIDDEN_ROLES = {"System Manager", "Administrator", "Guest", "All", "Desk User", "Timetable Approver", "Timetable Manager"}
+MAX_PASSWORD = 512  # Frappe refuses longer ones at sign-in; its own check is in a different place in each version
 # rights offered in the grid; Timetable DocTypes are not submittable, so submit / cancel / amend are not shown
 PTYPES = ["read", "write", "create", "delete"]
 SUBMIT_ONLY = {"submit", "cancel", "amend"}
@@ -470,7 +470,8 @@ def _check_password(password: str):
 	"""Basic checks; the site's password policy is applied by the User record on save."""
 	if not (password or "").strip():
 		frappe.throw(_("Enter a password."))
-	validate_password_size(password, _("Password"))
+	if len(password) > MAX_PASSWORD:
+		frappe.throw(_("The password is too long. Use at most {0} characters.").format(MAX_PASSWORD))
 
 
 @frappe.whitelist(methods=["POST"])
