@@ -95,7 +95,7 @@ class MasterData(unittest.TestCase):
 		plan = data_io.create_plan(f"_TT Test {frappe.generate_hash(length=6)}", campus=self.campus)
 		with self.assertRaisesRegex(frappe.ValidationError, "Either is no longer used"):
 			frappe.get_doc({"doctype": "TT Room", "plan": plan, **room}).insert()
-		url = self._file({"Rooms": (["room_id", "room_type", "capacity"], [["R1", "either", 40], ["R2", "lab", 30]])})
+		url = self._file({"Rooms": (["room_id", "room_type", "capacity", "lab_type"], [["R1", "either", 40, ""], ["R2", "lab", 30, "CHEM"]])})
 		pv = master_upload.preview(self.campus, url)
 		self.assertEqual({(e["sheet"], e["row"]) for e in pv["errors"]}, {("Rooms", 2)}, pv["errors"])
 
@@ -234,12 +234,35 @@ class MasterData(unittest.TestCase):
 		self.assertEqual(res["created"]["slots"], 0)  # slot 2 passes the file check but the controller rejects 11:00-10:00
 		self.assertIn(("Slots", 4), {(e["sheet"], e["row"]) for e in res["errors"]})
 
+	def test_lab_needs_a_lab_type(self):
+		"""Same rule as a semester plan's rooms: on the form, in the upload preview and on import."""
+		from timetable_app.api import master_upload
+
+		lab = {"doctype": "TT Room Master", "campus": self.campus, "room_id": "L1", "room_type": "LAB"}
+		for blank in ("", "  "):
+			with self.assertRaisesRegex(frappe.ValidationError, "Labs need a lab type"):
+				frappe.get_doc({**lab, "lab_type": blank}).insert()
+		doc = frappe.get_doc({**lab, "lab_type": "CHEM"}).insert()
+		doc.lab_type = ""
+		with self.assertRaisesRegex(frappe.ValidationError, "Labs need a lab type"):
+			doc.save()
+		room = frappe.get_doc({**lab, "room_id": "C1", "room_type": "CLASSROOM"}).insert()  # classrooms don't
+		room.room_type = "LAB"
+		with self.assertRaisesRegex(frappe.ValidationError, "Labs need a lab type"):
+			room.save()
+
+		# L1 keeps its stored lab type when the cell is empty; L2 is new and C1 has none stored
+		url = self._file({"Rooms": (["room_id", "room_type", "lab_type"], [["L1", "LAB", ""], ["L2", "LAB", ""], ["C1", "LAB", ""], ["L3", "LAB", "BIO"]])})
+		for res in (master_upload.preview(self.campus, url, lists="rooms"), master_upload.import_file(self.campus, url, lists="rooms")):
+			self.assertEqual([e["code"] for e in res["errors"]], ["L2", "C1"], res["errors"])
+		self.assertEqual((res["created"]["rooms"], res["updated"]["rooms"]), (1, 1))
+
 	def test_upload_accepts_input_workbook_names_and_template_round_trip(self):
 		from timetable_app.api import master_upload
 
 		url = self._file({
 			"Programs": (["program_id", "program_name"], [["MADEV", "MA Development"]]),
-			"Rooms": (["id", "name", "type", "classroom_capacity", "room_layout", "Mon"], [["R1", "Room 1", "LAB", 30, "U-SHAPE", "ALL"]]),
+			"Rooms": (["id", "name", "type", "classroom_capacity", "room_layout", "lab_type", "Mon"], [["R1", "Room 1", "LAB", 30, "U-SHAPE", "CHEM", "ALL"]]),
 			"Faculty": (["id", "name", "Evening?"], [["a@x.edu", "A", "No"]]),
 		})  # fmt: skip
 		res = master_upload.import_file(self.campus, url)

@@ -12,6 +12,7 @@ from timetable_app.timetable_generator.utils import (
 	keep_matching_layout,
 	normalise_list,
 	reject_either_room,
+	require_lab_type,
 	validate_availability,
 )
 
@@ -29,7 +30,6 @@ class TTRoom(Document):
 		keep_matching_layout(self)
 		if self.room_type == "CLASSROOM" and not (self.capacity or 0) > 0:
 			frappe.throw(_("Classrooms need a capacity."))
-		if self.room_type == "LAB" and not self.lab_type:
-			frappe.throw(_("Labs need a lab type."))
+		require_lab_type(self)
 		validate_availability(self)
 		ensure_unique(self, "room_id", "Room")

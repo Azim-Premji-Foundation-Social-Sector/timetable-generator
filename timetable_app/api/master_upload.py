@@ -177,6 +177,10 @@ def _check(campus: str, sheets: dict, specs: list[dict] | None = None) -> dict:
 			continue
 		existing = {str(c) for c in frappe.get_all(dt, filters={"campus": campus}, pluck=code_field, limit_page_length=0)}
 		seen = set()
+		stored_rooms = {}
+		if key == "rooms":
+			rows = frappe.get_all(dt, filters={"campus": campus}, fields=["room_id", "room_type", "lab_type"], limit_page_length=0)
+			stored_rooms = {str(r.room_id): r for r in rows}
 		for n, row in sheets[sheet.lower()]:
 			values, problems, bad = {}, [], set()
 			for field, aliases in spec["columns"].items():
@@ -198,6 +202,10 @@ def _check(campus: str, sheets: dict, specs: list[dict] | None = None) -> dict:
 				problems.append(_("{0} is empty").format(spec["columns"][code_field][0]))
 			elif str(code) in seen:
 				problems.append(_("{0} appears more than once in the sheet").format(code))
+			if key == "rooms" and not bad & {"room_type", "lab_type"}:
+				old = stored_rooms.get(str(code)) or {}  # an empty cell keeps what is stored
+				if (values.get("room_type") or old.get("room_type")) == "LAB" and not (values.get("lab_type") or old.get("lab_type")):
+					problems.append(_("lab_type is empty: labs need a lab type"))
 			for field, target in spec["links"].items():
 				link = (values.get(field) or "").upper()
 				values[field] = link
