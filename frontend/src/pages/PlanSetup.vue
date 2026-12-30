@@ -10,8 +10,7 @@
       <h2 class="font-medium text-ink-gray-8">Semester plan</h2>
       <div class="grid gap-4 sm:grid-cols-3">
         <TextInput :model-value="doc.plan_name" label="Semester plan name" disabled />
-        <Select v-model="doc.campus" class="w-full" label="Campus" :options="campusOptions" :disabled="!canEdit" placeholder="Choose a campus"
-          description="People limited to a campus see only its plans." />
+        <TextInput :model-value="doc.campus" label="Campus" disabled />
         <div class="grid grid-cols-3 gap-2">
           <Select v-model="doc.plan_year" label="Year" :options="YEARS" :disabled="!canEdit" />
           <Select v-model="doc.plan_month" label="Month" :options="MONTHS" :disabled="!canEdit" />
@@ -107,9 +106,9 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Checkbox, Select, Spinner, TextInput, call, createResource, dialog, toast } from 'frappe-ui'
+import { Button, Checkbox, Select, Spinner, TextInput, call, dialog, toast } from 'frappe-ui'
 import PageHead from '@/components/PageHead.vue'
 import PageIntro from '@/components/PageIntro.vue'
 import { useEditing } from '@/composables/useEditing'
@@ -126,12 +125,6 @@ const router = useRouter()
 const { refresh } = useCampusPlans()
 const { canEdit } = useEditing()
 const doc = ref(null)
-const campusList = createResource({ url: 'timetable_app.api.master_data.get_summary', method: 'GET', auto: true, onError: () => {} })
-const campusOptions = computed(() => {
-  const list = [...(campusList.data?.campuses || [])]
-  if (doc.value?.campus && !list.includes(doc.value.campus)) list.push(doc.value.campus)
-  return list.map((c) => ({ label: c, value: c }))
-})
 const saving = ref(false)
 const days = ref([])
 const regularDays = ref([])
