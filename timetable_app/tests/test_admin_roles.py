@@ -69,6 +69,7 @@ class AdminRoles(unittest.TestCase):
 			lambda: roles.save_person_access(self.person, roles=[{"role": "PC_RW", "schools": [self.school_b]}], campuses=[self.b]),
 			lambda: roles.save_person_access(self.person, roles=[{"role": "PC_RW"}], campuses=[]),  # all campuses
 			lambda: roles.save_person_access(self.elsewhere, roles=[], campuses=[self.a]),  # someone on another campus
+			lambda: roles.set_user_password(self.person, "Violet-Kettle-Orbit-93"),  # could sign in as them
 			lambda: roles.get_role_permissions("PC_RW"),  # role rights stay with the System Manager
 		):
 			with self.assertRaises(frappe.PermissionError):
@@ -90,6 +91,8 @@ class AdminRoles(unittest.TestCase):
 		frappe.get_doc({"doctype": "TT School", "campus": self.b, "school_code": "SX", "school_name": "X"}).insert()
 		with self.assertRaises(frappe.PermissionError):
 			roles.save_person_access(self.person, roles=[{"role": "Timetable Super Admin"}])
+		with self.assertRaises(frappe.PermissionError):
+			roles.set_user_password(self.person, "Violet-Kettle-Orbit-93")
 
 	def test_admin_creates_a_staff_account_on_their_campus(self):
 		from timetable_app.api import roles
@@ -100,6 +103,7 @@ class AdminRoles(unittest.TestCase):
 			roles.create_staff_user(email, "New", send_welcome_email=0)  # needs one of their campuses
 		user = roles.create_staff_user(email, "New", send_welcome_email=0, campuses=[self.a])
 		self.assertEqual(frappe.get_all("User Permission", filters={"user": user, "allow": "TT Campus"}, pluck="for_value"), [self.a])
+		self.assertIn(user, [p["name"] for p in roles.get_people()])  # no role chosen: still listed for this Admin
 
 	def test_session_flags(self):
 		from timetable_app.api.session import get_session

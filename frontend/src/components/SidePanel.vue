@@ -16,7 +16,7 @@
           <Button icon="lucide-x" label="Close" variant="ghost" @click="close" />
         </header>
         <div class="tt-scroll flex-1 overflow-y-auto px-6 py-5"><slot /></div>
-        <footer v-if="$slots.footer" class="flex items-center gap-2 border-t border-outline-gray-2 bg-surface-gray-1 px-6 py-3"><slot name="footer" /></footer>
+        <footer v-if="$slots.footer" class="flex flex-wrap items-center gap-2 border-t border-outline-gray-2 bg-surface-gray-1 px-6 py-3"><slot name="footer" /></footer>
       </aside>
     </Transition>
   </Teleport>

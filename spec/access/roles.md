@@ -10,7 +10,16 @@ change them on the Roles tab (Custom DocPerm).
 | Timetable Super Admin | Programme office, every campus | Semester plans, import, generate, review & adjust, submit versions, freeze / verification switches, change requests, Settings; schools and Master Data; people's school access. |
 | Timetable Admin | Programme office, their campuses | Same as Super Admin, limited to the campuses set on the person (TT Campus User Permission). **Settings is read-only** because it is app-wide. Cannot add or change campuses (TT Campus is read-only). |
 | Timetable Approver | Reviewers | Approves or rejects submitted timetable versions. **Hidden** from Users & access (APU feedback, 2026-12-21); a System Manager gives it in Desk. |
-| Timetable Viewer | Everyone who signs in | **Timetables only, no input data**: My timetable, Versions & review, Free slots, Reports (not the input workbook). Rights only on TT Campus, TT Plan, TT Version and TT Entry, so the server refuses input records too. A plan opens on My timetable; other screens send them back. Given automatically with an admin or school role, and as the only role when someone is first added. |
+| Timetable Viewer | Everyone who signs in | **Timetables only, no input data**: My timetable, Versions & review, Free slots, Reports (not the input workbook). Rights only on TT Campus, TT Plan, TT Version and TT Entry, so the server refuses input records too. A plan opens on My timetable; other screens send them back. Given automatically with an admin or school role, and as the only role when someone is first added, including a **New account** closed without choosing anything. |
+
+An account with no Timetable role (all access removed, or created before December 2026 without a role) is not on the
+People tab. **Add people** finds it by name or email, whatever its Frappe user type, so access can be given again.
+
+**New account** has an optional **Password**. It must meet the site's password policy (System Settings). Left empty, the
+person sets their own from the welcome email, which needs an outgoing Email Account on the site.
+
+**Set password** in a person's side panel changes an existing person's password and signs them out everywhere. System
+Manager only (button and server), because whoever sets a password can sign in as that person.
 
 App roles are given and taken away by a System Manager only. **Settings** opens for Timetable Super Admin and Admin
 only (TT Settings rights); only Super Admin can change it, including the app name. The name menu has no *Open Desk*.

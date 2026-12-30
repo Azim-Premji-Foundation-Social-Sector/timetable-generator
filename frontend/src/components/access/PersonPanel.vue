@@ -65,18 +65,21 @@
 
     <template #footer>
       <Button v-if="person && person.editable !== false" label="Remove all access" theme="red" variant="ghost" @click="removeAll" />
-      <span v-if="dirty" class="text-xs text-ink-gray-5" :class="{ 'ml-auto': !person }">Unsaved changes</span>
+      <Button v-if="person && canSetPassword" label="Set password" icon-left="lucide-key-round" variant="ghost" @click="passwordOpen = true" />
+      <span v-if="user && dirty" class="text-xs text-ink-gray-5" :class="{ 'ml-auto': !person }">Unsaved changes</span>
       <div class="ml-auto flex gap-2">
         <Button label="Cancel" @click="open = false" />
         <Button variant="solid" :label="person ? 'Save changes' : 'Give access'" :loading="saving" :disabled="!user || !dirty || person?.editable === false" @click="save" />
       </div>
     </template>
   </SidePanel>
+  <SetPasswordDialog v-model:open="passwordOpen" :person="person" />
 </template>
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { Button, Combobox, createResource, debounce, dialog, ErrorMessage, MultiSelect, Select, toast, Tooltip } from 'frappe-ui'
+import SetPasswordDialog from '@/components/access/SetPasswordDialog.vue'
 import SidePanel from '@/components/SidePanel.vue'
 import { KIND_LABEL } from '@/components/access/access'
 import { api, errorMessage } from '@/utils/api'
@@ -90,6 +93,7 @@ const props = defineProps({
   schools: { type: Array, default: () => [] }, // [{ name, school_code, school_name, campus }]
   people: { type: Array, default: () => [] }, // to start from what a picked person already has
   viewRole: { type: String, default: '' }, // the role people with school access keep so they can sign in
+  canSetPassword: { type: Boolean, default: false }, // System Manager only; the server checks it too
   campusScope: { type: Array, default: null }, // an Admin's campuses: people they add start there and stay within them
 })
 const emit = defineEmits(['saved'])
@@ -102,6 +106,7 @@ const adding = ref(null)
 const setAll = ref('')
 const error = ref('')
 const saving = ref(false)
+const passwordOpen = ref(false)
 let initial = ''
 
 const search = createResource({ url: 'timetable_app.api.roles.search_users', method: 'GET', params: { query: '' }, onError: () => {} })
@@ -136,15 +141,17 @@ const snapshot = () => JSON.stringify({ c: [...draft.campuses].sort(), r: payloa
 const dirty = computed(() => snapshot() !== initial)
 
 function load(row) {
-  draft.campuses = [...(row?.campuses?.length || !props.campusScope ? row?.campuses || [] : props.campusScope)]
+  draft.campuses = [...(row?.campuses || [])]
   draft.perSchool = Object.fromEntries(props.schools.map((s) => [s.name, '']))
-  // someone new to the app starts with Timetable Viewer only; anything more is given on purpose (APU feedback)
-  draft.other = row?.roles?.length || !props.viewRole ? [] : [props.viewRole]
+  draft.other = []
   for (const r of row?.roles || []) {
     if (r.school_role && r.schools.length) r.schools.forEach((s) => (draft.perSchool[s] = r.role))
     else draft.other.push(r.role) // includes a school role held with no school yet
   }
-  initial = snapshot()
+  initial = snapshot() // what they hold now; the starting values below are not saved yet, so they count as changes
+  // someone new to the app starts with Timetable Viewer only; anything more is given on purpose (APU feedback)
+  if (!row?.roles?.length && props.viewRole) draft.other.push(props.viewRole)
+  if (!draft.campuses.length && props.campusScope) draft.campuses = [...props.campusScope]
   const preset = props.presetRole && info(props.presetRole)
   if (preset && preset.kind !== 'school' && !draft.other.includes(props.presetRole)) draft.other.push(props.presetRole)
   if (preset?.kind === 'school') setAll.value = '' // chosen per school below
