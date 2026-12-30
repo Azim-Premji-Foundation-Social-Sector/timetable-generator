@@ -15,7 +15,8 @@
         <span v-if="session.school_access.edit.length">You can view every school and change records of <b>{{ session.school_access.edit.join(', ') }}</b> only.</span>
         <span v-else>You can view every school. You can't change records: no school is tagged to a read-write role of yours.</span>
       </p>
-      <router-view :key="$route.params.version || 'page'" />
+      <!-- keyed by plan: switching plans on the same screen opens it afresh instead of keeping the last plan's records -->
+      <router-view :key="`${plan}/${$route.params.version || 'page'}`" />
     </div>
   </AppShell>
 </template>

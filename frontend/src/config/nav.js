@@ -1,9 +1,23 @@
+import { MASTER_GROUPS, masterLists } from '@/config/masterData'
+
+// Master Data is a section of its own, one line per list, apart from a semester plan's own "Setup & data": both have
+// Programmes, faculty and rooms, and campus records were changed by mistake (APU feedback). `title` tells them apart
+// where the section heading isn't visible (tooltips, search).
+const LISTS = masterLists({ school: () => '', programme: () => '' }, { schools: [], programmes: [], layouts: [] })
+const MASTER_NAV = {
+  group: 'Master Data',
+  // the icon-only menu shows one icon; the page then has a list picker
+  single: { label: 'Master Data', icon: 'lucide-database', route: 'MasterData', app: true },
+  items: MASTER_GROUPS.flatMap((g) => g.lists).map((k) => ({ label: LISTS[k].label, title: `Master Data: ${LISTS[k].label}`, icon: LISTS[k].icon, route: 'MasterData', list: k, app: true })),
+}
+
 // Side menu, in the same groups and order as the prototype. `viewer`: shown to a timetable-only person (Timetable
 // Viewer); `settings`: only for people who may open Settings (Timetable Admin / Super Admin).
 export const NAV = [
   {
     group: 'Workspace',
     items: [
+      { label: 'Campuses', icon: 'lucide-map-pin', route: 'Campuses', app: true, viewer: true }, // with the campus tree
       // Overview is skipped (the plan opens on Course Plan); kept hidden so its page title stays defined
       { label: 'Overview', icon: 'lucide-house', route: 'Overview', hidden: true },
       { label: 'My timetable', icon: 'lucide-user', route: 'MyTimetable', viewer: true },
@@ -12,7 +26,6 @@ export const NAV = [
   {
     group: 'Setup & data',
     items: [
-      { label: 'Master Data', icon: 'lucide-database', route: 'MasterData', app: true },
       { label: 'Semester plan setup', icon: 'lucide-calendar', route: 'PlanSetup' },
       { label: 'Terms', icon: 'lucide-calendar-range', route: 'Terms' },
       { label: 'Programmes', icon: 'lucide-graduation-cap', route: 'Programmes' },
@@ -40,6 +53,7 @@ export const NAV = [
       { label: 'Reports & exports', icon: 'lucide-file-text', route: 'Reports', viewer: true },
     ],
   },
+  MASTER_NAV,
   {
     group: 'Admin',
     items: [
@@ -53,7 +67,7 @@ export const NAV = [
 // Side menu outside a term (campuses, a campus's terms, Master Data)
 export const HOME_NAV = [
   { group: 'Workspace', items: [{ label: 'Campuses', icon: 'lucide-map-pin', route: 'Campuses', app: true, viewer: true }] },
-  { group: 'Setup & data', items: [{ label: 'Master Data', icon: 'lucide-database', route: 'MasterData', app: true }] },
+  MASTER_NAV,
   {
     group: 'Admin',
     items: [

@@ -46,7 +46,8 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Avatar, createResource, Dropdown, useColorScheme } from 'frappe-ui'
+import { Avatar, Dropdown, useColorScheme } from 'frappe-ui'
+import { useCampusPlans } from '@/composables/useCampusPlans'
 import { useOptionalPlan } from '@/composables/usePlan'
 import { useSettingsDialog } from '@/composables/useSettingsDialog'
 import { logout, planHome, session } from '@/session'
@@ -61,7 +62,7 @@ const appName = computed(() => session.appearance?.app_name || 'Timetabling')
 const planTitle = computed(() => plan?.overview.data?.plan?.plan_name || plan?.name)
 const planCampus = computed(() => plan?.overview.data?.plan?.campus || '')
 
-const plans = createResource({ url: 'timetable_app.api.session.list_plans', auto: true, onError: () => {} })
+const { plans } = useCampusPlans() // loaded by the side menu
 const planMenu = computed(() => [
   {
     group: 'Switch semester plan',

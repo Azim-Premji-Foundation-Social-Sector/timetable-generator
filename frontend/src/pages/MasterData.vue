@@ -67,7 +67,7 @@ const props = defineProps({ list: { type: String, default: '' } })
 const route = useRoute()
 const router = useRouter()
 
-// the side menu shows the lists as a tree; with the menu collapsed, a picker in the header does instead
+// the side menu has a Master Data section with one line per list; with the menu collapsed, a picker in the header does instead
 const { summary, campus: summaryCampus } = useMasterSummary()
 const navCollapsed = useNavCollapsed()
 const campuses = computed(() => summary.data?.campuses || [])

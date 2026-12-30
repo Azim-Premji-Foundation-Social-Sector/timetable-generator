@@ -32,8 +32,8 @@ const targets = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return []
   const pages = NAV.flatMap((g) => g.items)
-    .filter((i) => !i.hidden && (!i.settings || session.can_open_settings) && (!i.adminOnly || session.can_manage_access) && i.label.toLowerCase().includes(q))
-    .map((i) => ({ kind: 'Page', label: i.label, route: i.route, app: i.app, action: i.action }))
+    .filter((i) => !i.hidden && (!i.settings || session.can_open_settings) && (!i.adminOnly || session.can_manage_access) && (i.title || i.label).toLowerCase().includes(q))
+    .map((i) => ({ kind: 'Page', label: i.title || i.label, route: i.route, list: i.list, app: i.app, action: i.action }))
   return [...pages, ...(results.data || [])]
 })
 
@@ -50,6 +50,7 @@ function go(i) {
   if (!t) return
   const params = { plan: plan.name }
   if (t.action === 'settings') openSettings()
+  else if (t.list) router.push({ name: t.route, params: { list: t.list }, query: plan.overview.data?.plan?.campus ? { campus: plan.overview.data.plan.campus } : {} })
   else if (t.app) router.push({ name: t.route })
   else router.push({ name: t.route, params, query: t.q ? { q: t.q } : {} })
   picked.value = null

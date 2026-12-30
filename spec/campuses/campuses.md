@@ -14,6 +14,16 @@ and its **terms** (`TT Plan`, one per timetable cycle).
   Overview links redirect to Course Plan. Every other page is in the side menu, and the campus name in the top bar
   goes back to the Campus page.
 
+### Campus tree in the side menu
+On every page, **Campuses** in the side menu has a tree of campuses and their semester plans (`CampusNavTree.vue`).
+
+- The arrow beside a campus opens its plans; the campus name opens the Campus page; a plan opens like anywhere else
+  (Course Plan, or My timetable for a Timetable Viewer). The campus and plan in use are open and highlighted.
+- Each campus lists its 5 newest plans, plus the one in use if older; *All N semester plans* opens the Campus page.
+- The arrow on **Campuses** folds the whole tree away (remembered per browser). The icon-only menu has no tree.
+- People see only the campuses and plans they may read (`get_summary`, `list_plans`). The tree, the top bar switcher and
+  the Campuses pages share one request (`useCampusPlans.js`).
+
 ### Card layout
 Campus cards and term cards use `.tt-card-grid`: columns of at least 340px that keep their width
 (`auto-fill`), so a single card no longer stretches across the page. At 1280px with the side menu open

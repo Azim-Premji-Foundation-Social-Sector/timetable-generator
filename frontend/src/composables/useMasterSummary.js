@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { createResource } from 'frappe-ui'
 
-// One shared request for the Master Data page and its tree in the side menu: campuses, the campus's counts per
+// One shared request for the Master Data page and its section in the side menu: campuses, the campus's counts per
 // list, and what the user may edit.
 const campus = ref('')
 const summary = createResource({

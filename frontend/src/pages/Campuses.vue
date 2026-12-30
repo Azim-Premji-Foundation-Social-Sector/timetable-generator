@@ -66,30 +66,23 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ErrorMessage, TextInput, call, createResource, dialog, toast } from 'frappe-ui'
+import { ErrorMessage, TextInput, call, dialog, toast } from 'frappe-ui'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHead from '@/components/PageHead.vue'
 import TermCard from '@/components/terms/TermCard.vue'
+import { useCampusPlans } from '@/composables/useCampusPlans'
 import { errorMessage } from '@/utils/api'
 import { planHome } from '@/session'
 
 const STATUS_PILL = { Setup: '', Ready: 'acc', Generated: 'warn', Finalised: 'ok' }
 const PLANS_ON_CARD = 3 // newest first; the rest are on the Campus page
 const router = useRouter()
-const plans = createResource({ url: 'timetable_app.api.session.list_plans', auto: true, onError: () => {} })
-const masters = createResource({ url: 'timetable_app.api.master_data.get_summary', method: 'GET', auto: true, onError: () => {} })
+const { plans, masters, campuses, orphans, refresh } = useCampusPlans()
+onMounted(refresh)
 const q = ref('')
-const campuses = computed(() => {
-  const names = [...new Set([...(masters.data?.campuses || []), ...(plans.data || []).map((p) => p.campus).filter(Boolean)])].sort()
-  return names.map((name) => {
-    const terms = (plans.data || []).filter((p) => p.campus === name).sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))
-    return { name, terms }
-  })
-})
 const shown = computed(() => campuses.value.filter((c) => !q.value || c.name.toLowerCase().includes(q.value.toLowerCase())))
-const orphans = computed(() => (plans.data || []).filter((p) => !p.campus))
 
 function newCampus() {
   dialog.prompt({
