@@ -8,6 +8,7 @@ from timetable_app.timetable_generator.utils import (
 	ensure_unique_in_campus,
 	keep_matching_layout,
 	reject_either_room,
+	require_capacity,
 	require_lab_type,
 )
 
@@ -16,6 +17,7 @@ class TTRoomMaster(Document):
 	def validate(self):
 		clean(self, "room_id", "room_name", "building", "lab_type", "layouts", "lab_layouts")
 		reject_either_room(self)
+		require_capacity(self)
 		require_lab_type(self)
 		keep_matching_layout(self)
 		self.room_name = self.room_name or self.room_id

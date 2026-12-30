@@ -8,7 +8,7 @@
             <div :class="f.full || ['availability', 'slots', 'textarea', 'tags'].includes(f.type) ? 'sm:col-span-2' : ''">
               <TextInput v-if="!f.type || ['text', 'int', 'float', 'date', 'time', 'email'].includes(f.type)" v-model="form[f.fieldname]"
                 :type="f.type === 'int' || f.type === 'float' ? 'number' : ['date', 'time', 'email'].includes(f.type) ? f.type : 'text'"
-                :label="f.label" :description="f.description" :required="f.reqd" :placeholder="f.placeholder" :disabled="readonly || (f.setOnly && !isNew)" />
+                :label="f.label" :description="f.description" :required="isRequired(f)" :placeholder="f.placeholder" :disabled="readonly || (f.setOnly && !isNew)" />
               <Select v-else-if="f.type === 'select'" v-model="form[f.fieldname]" class="w-full" :label="f.label" :description="f.description"
                 :options="f.options" :disabled="readonly" />
               <Textarea v-else-if="f.type === 'textarea'" v-model="form[f.fieldname]" :label="f.label" :description="f.description" :rows="2" :disabled="readonly" />
@@ -84,6 +84,8 @@ const groups = computed(() => {
   return out
 })
 const visibleFields = computed(() => props.fields.filter((f) => !f.depends || f.depends(form.value)))
+// `reqd` may depend on the other values, e.g. capacity only for a classroom
+const isRequired = (f) => !!(typeof f.reqd === 'function' ? f.reqd(form.value) : f.reqd)
 const availability = computed({
   get: () => Object.fromEntries(DAY_FIELDS.map((d) => [d, form.value[d]])),
   set: (v) => Object.assign(form.value, v),
@@ -118,7 +120,7 @@ function payload() {
 
 async function save() {
   for (const f of visibleFields.value)
-    if (f.reqd && (form.value[f.fieldname] === '' || form.value[f.fieldname] == null)) {
+    if (isRequired(f) && (form.value[f.fieldname] === '' || form.value[f.fieldname] == null)) {
       error.value = `${f.label} is required.`
       return
     }

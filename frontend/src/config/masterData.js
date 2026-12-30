@@ -89,7 +89,7 @@ export function masterLists(look, opts) {
         { fieldname: 'room_name', label: 'Room name', placeholder: 'Hampi 108' },
         { fieldname: 'building', label: 'Building' },
         { fieldname: 'room_type', label: 'Type', type: 'select', options: [{ label: 'Classroom', value: 'CLASSROOM' }, { label: 'Lab', value: 'LAB' }] },
-        { fieldname: 'capacity', label: 'Capacity', type: 'int' },
+        { fieldname: 'capacity', label: 'Capacity', type: 'int', reqd: (f) => f.room_type === 'CLASSROOM' },
         { fieldname: 'lab_type', label: 'Lab type', reqd: true, depends: (f) => f.room_type !== 'CLASSROOM' },
         { fieldname: 'layouts', label: 'Room layout', type: 'tags', case: 'upper', options: opts.layouts, depends: (f) => f.room_type !== 'LAB' },
         { fieldname: 'lab_layouts', label: 'Lab layout', type: 'tags', case: 'upper', options: opts.layouts, depends: (f) => f.room_type !== 'CLASSROOM' },

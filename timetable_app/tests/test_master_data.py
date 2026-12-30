@@ -246,7 +246,7 @@ class MasterData(unittest.TestCase):
 		doc.lab_type = ""
 		with self.assertRaisesRegex(frappe.ValidationError, "Labs need a lab type"):
 			doc.save()
-		room = frappe.get_doc({**lab, "room_id": "C1", "room_type": "CLASSROOM"}).insert()  # classrooms don't
+		room = frappe.get_doc({**lab, "room_id": "C1", "room_type": "CLASSROOM", "capacity": 30}).insert()  # classrooms don't
 		room.room_type = "LAB"
 		with self.assertRaisesRegex(frappe.ValidationError, "Labs need a lab type"):
 			room.save()
@@ -255,6 +255,27 @@ class MasterData(unittest.TestCase):
 		url = self._file({"Rooms": (["room_id", "room_type", "lab_type"], [["L1", "LAB", ""], ["L2", "LAB", ""], ["C1", "LAB", ""], ["L3", "LAB", "BIO"]])})
 		for res in (master_upload.preview(self.campus, url, lists="rooms"), master_upload.import_file(self.campus, url, lists="rooms")):
 			self.assertEqual([e["code"] for e in res["errors"]], ["L2", "C1"], res["errors"])
+		self.assertEqual((res["created"]["rooms"], res["updated"]["rooms"]), (1, 1))
+
+	def test_classroom_needs_a_capacity(self):
+		"""Same rule as a semester plan's rooms: on the form, in the upload preview and on import."""
+		from timetable_app.api import master_upload
+
+		room = {"doctype": "TT Room Master", "campus": self.campus, "room_id": "C1", "room_type": "CLASSROOM"}
+		for bad in (None, 0, -5):
+			with self.assertRaisesRegex(frappe.ValidationError, "Classrooms need a capacity"):
+				frappe.get_doc({**room, "capacity": bad}).insert()
+		frappe.get_doc({**room, "capacity": 40}).insert()
+		lab = frappe.get_doc({**room, "room_id": "L1", "room_type": "LAB", "lab_type": "CHEM"}).insert()  # labs don't
+		lab.room_type = "CLASSROOM"
+		with self.assertRaisesRegex(frappe.ValidationError, "Classrooms need a capacity"):
+			lab.save()
+
+		# C1 keeps its stored capacity; C2 has none, C3 has no type (a classroom by default), C4 is 0
+		url = self._file({"Rooms": (["room_id", "room_type", "capacity", "lab_type"],
+									[["C1", "", None, ""], ["C2", "CLASSROOM", None, ""], ["C3", "", None, ""], ["C4", "CLASSROOM", 0, ""], ["L2", "LAB", None, "BIO"]])})  # fmt: skip
+		for res in (master_upload.preview(self.campus, url, lists="rooms"), master_upload.import_file(self.campus, url, lists="rooms")):
+			self.assertEqual([e["code"] for e in res["errors"]], ["C2", "C3", "C4"], res["errors"])
 		self.assertEqual((res["created"]["rooms"], res["updated"]["rooms"]), (1, 1))
 
 	def test_upload_accepts_input_workbook_names_and_template_round_trip(self):

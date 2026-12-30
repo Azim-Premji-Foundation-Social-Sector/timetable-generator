@@ -16,6 +16,9 @@ Rooms live in two places with the same fields:
 A lab without a lab type is refused in both places, and in the Master Data upload (its preview lists the row). In an
 upload, an empty `lab_type` cell keeps the lab type already stored for that room.
 
+A classroom without a capacity (empty or 0) is refused in the same places. An empty `capacity` cell keeps the
+capacity already stored; a row without a type counts as a classroom.
+
 Every room is either a Classroom or a Lab. Both "New room" forms, the type filter, the Master Data upload
 (`room_type` column) and the plan workbook import accept only these two.
 
