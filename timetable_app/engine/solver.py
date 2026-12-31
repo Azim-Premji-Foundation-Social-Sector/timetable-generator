@@ -36,7 +36,7 @@ class SolutionProgressTracker(cp_model.CpSolverSolutionCallback):
         if self._hint_filepath is not None:
             hints = {suffix: self.Value(data["start"])
                      for suffix, data in self._session_vars.items()}
-            with open(self._hint_filepath, 'w') as f:
+            with open(self._hint_filepath, 'w') as f:  # nosemgrep: frappe-security-file-traversal  # path went through safe_state_path
                 json.dump(hints, f)
 
     def improvement_rate(self, window_seconds=300):
@@ -1724,7 +1724,7 @@ class TimetableSolver:
         for suffix, data in self.session_vars.items():
             hints[suffix] = solver.Value(data["start"])
         filepath = safe_state_path(filepath)
-        with open(filepath, 'w') as f:
+        with open(filepath, 'w') as f:  # nosemgrep: frappe-security-file-traversal  # path went through safe_state_path
             json.dump(hints, f, indent=2)
         print(f"Solution hint saved to {filepath} ({len(hints)} sessions)")
 
@@ -1735,7 +1735,7 @@ class TimetableSolver:
         if not os.path.exists(filepath):
             print(f"No hint file found at {filepath}, starting from scratch")
             return
-        with open(filepath, 'r') as f:
+        with open(filepath, 'r') as f:  # nosemgrep: frappe-security-file-traversal  # path went through safe_state_path
             hints = json.load(f)
         loaded = 0
         skipped = 0
@@ -1869,7 +1869,7 @@ class TimetableSolver:
                     "solutions_found": len(tracker._solutions),
                     "seed_used": seed
                 }
-                with open(safe_state_path(metadata_file), 'w') as f:
+                with open(safe_state_path(metadata_file), 'w') as f:  # nosemgrep: frappe-security-file-traversal  # path went through safe_state_path
                     json.dump(meta, f, indent=2)
                 print(f"{'⚠️ Stalled' if stalled else '✅ Still improving'} — metadata saved")
             return self._extract_solution(cp_solver)            

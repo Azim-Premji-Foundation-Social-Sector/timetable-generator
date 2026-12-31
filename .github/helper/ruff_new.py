@@ -1,7 +1,9 @@
 """Fail only on ruff findings that a change adds, not on findings its files already had.
 
-Compares each changed Python file with its version at the base commit (findings counted by rule and message, so
-moved lines do not count as new). Usage, from the app root: python .github/helper/ruff_new.py <base-commit>
+Compares each changed Python file with its version at the base commit -- the file it was moved or copied from,
+when it was (findings counted by rule and message, so moved lines do not count as new).
+
+Usage, from the app root: python .github/helper/ruff_new.py <base-commit>
 """
 
 import json
@@ -38,16 +40,41 @@ def git(*args: str) -> subprocess.CompletedProcess:
 	return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
 
 
+def changed_files(base: str) -> list[tuple[str, str | None]]:
+	"""Each changed Python file as (path now, path at the base commit or None if it is new).
+
+	Rename and copy detection is on, with -B so that a file whose content was replaced wholesale
+	still pairs with the file it came from. Without it a move into a path that already existed --
+	a module replacing a re-export shim, say -- would look like a brand new file, and every lint
+	finding the moved code already had would be reported as one this change added.
+	"""
+	out = git(
+		"diff", "-B", "-M", "--find-copies-harder", "--name-status", "--diff-filter=ACMR", base, "--", "*.py"
+	).stdout
+	pairs = []
+	for line in out.splitlines():
+		fields = line.split("\t")
+		if len(fields) < 2:
+			continue
+		status = fields[0][0]
+		if status in ("R", "C") and len(fields) >= 3:
+			pairs.append((fields[2], fields[1]))
+		else:
+			pairs.append((fields[1], None if status == "A" else fields[1]))
+	return pairs
+
+
 def main(base: str) -> int:
-	changed = git("diff", "--name-only", "--diff-filter=ACMR", base, "--", "*.py").stdout.split()
+	changed = changed_files(base)
 	new_total = 0
-	for raw in changed:
+	for raw, was in changed:
 		path = safe_repo_path(raw)
 		if path is None:
 			print(f"skipping path outside the repository: {raw!r}")
 			continue
-		before = git("show", f"{base}:{path}")
-		old = Counter((f["code"], f["message"]) for f in findings(path, before.stdout if before.returncode == 0 else None))
+		before = git("show", f"{base}:{was}") if was else None
+		source = before.stdout if before is not None and before.returncode == 0 else None
+		old = Counter((f["code"], f["message"]) for f in findings(path, source))
 		with open(path) as fh:
 			current = findings(path, fh.read())
 		for f in current:

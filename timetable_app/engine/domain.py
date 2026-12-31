@@ -91,7 +91,7 @@ class Faculty(BaseModel):
     available_slots: List[TimeSlot]
     # Programmes this faculty belongs to. solver.py reads it to apply FACULTY_ONLY / BOTH
     # meeting slots to the faculty free-day rule.
-    program_ids: List[str] = []
+    program_ids: list[str] = []
 
 class Program(BaseModel):
     """Represents a scheduled meeting or blocked time for faculty/rooms."""
