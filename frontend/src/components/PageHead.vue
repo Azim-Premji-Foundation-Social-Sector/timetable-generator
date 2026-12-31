@@ -7,8 +7,9 @@
         </small>
         <b class="truncate text-[15px] font-semibold text-ink-gray-9">{{ title }}</b>
       </div>
-      <!-- search covers input data (courses, faculty, rooms): not for a timetable-only person -->
-      <div v-if="plan && !session.timetable_only" class="order-5 w-full lg:order-none lg:ml-auto lg:w-[340px] lg:min-w-[180px] lg:shrink">
+      <!-- search covers input data (courses, faculty, rooms): not for a timetable-only person, and not on a
+           page whose own table already has a search box (APU feedback: two searches on one screen) -->
+      <div v-if="plan && !session.timetable_only && !pageHasOwnSearch" class="order-5 w-full lg:order-none lg:ml-auto lg:w-[340px] lg:min-w-[180px] lg:shrink">
         <GlobalSearch />
       </div>
       <div class="ml-auto flex items-center gap-2" :class="{ 'lg:ml-0': plan }">
@@ -25,6 +26,7 @@
 import { computed } from 'vue'
 import { PageHeader } from 'frappe-ui'
 import GlobalSearch from '@/components/GlobalSearch.vue'
+import { pageHasOwnSearch } from '@/composables/usePageSearch'
 import { useOptionalPlan } from '@/composables/usePlan'
 import { useSettingsDialog } from '@/composables/useSettingsDialog'
 import { session } from '@/session'

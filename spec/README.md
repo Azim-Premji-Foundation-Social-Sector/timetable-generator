@@ -28,7 +28,7 @@
   template, importing from the Course list, and marking faculty busy slots.
 
 ## Tables
-- [Pinned columns in tables](tables/pinned-columns.md) — choosing which columns stay fixed on the left
+- [Table columns and filters](tables/pinned-columns.md) — pinning, width, order, and adding filters
   (Course Plan and every other list).
 
 ## Generate

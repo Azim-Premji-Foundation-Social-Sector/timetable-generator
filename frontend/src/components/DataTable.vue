@@ -5,23 +5,26 @@
       <TextInput v-model="search" type="search" :placeholder="searchPlaceholder" class="w-full sm:w-72" :debounce="150">
         <template #prefix><span class="lucide-search size-4 text-ink-gray-5" /></template>
       </TextInput>
-      <Select v-for="f in filters" :key="f.key" :model-value="active[f.key] ?? null"
-        :options="[{ label: `All ${f.label.toLowerCase()}`, value: '__all' }, ...f.options.map((o) => (typeof o === 'string' ? { label: o, value: o } : o))]"
-        :placeholder="f.label" @update:model-value="(v) => (active[f.key] = v === '__all' ? null : v)">
-        <template v-if="active[f.key] != null" #prefix><span class="size-1.5 rounded-full bg-surface-gray-9" /></template>
-      </Select>
-      <!-- filters the viewer added from any column -->
-      <Combobox v-for="c in chosenFilterCols" :key="`f:${c.key}`" :model-value="colFilter[c.key]?.values?.[0] ?? null" class="w-44"
-        :options="valuesOf(c).map((v) => ({ label: v === '' ? '(blank)' : v, value: v }))" :placeholder="c.label" :aria-label="`Filter by ${c.label}`"
-        @update:model-value="(v) => setColFilter(c.key, v == null ? null : { text: '', values: [v] })" />
-      <FilterPicker v-if="columnFilters" :columns="filterChoices" :chosen="filterKeys" @toggle="toggleFilterCol" />
+      <!-- no filter is shown until the viewer adds one from "Add filter" (APU feedback: no fixed default filters) -->
+      <template v-for="f in chosenFilters" :key="`f:${f.key}`">
+        <Select v-if="f.special" :model-value="active[f.key] ?? null"
+          :options="[{ label: `All ${f.label.toLowerCase()}`, value: '__all' }, ...f.options.map((o) => (typeof o === 'string' ? { label: o, value: o } : o))]"
+          :placeholder="f.label" :aria-label="`Filter by ${f.label}`" @update:model-value="(v) => (active[f.key] = v === '__all' ? null : v)">
+          <template v-if="active[f.key] != null" #prefix><span class="size-1.5 rounded-full bg-surface-gray-9" /></template>
+        </Select>
+        <Combobox v-else :model-value="colFilter[f.key]?.values?.[0] ?? null" class="w-44"
+          :options="valuesOf(f.column).map((v) => ({ label: v === '' ? '(blank)' : v, value: v }))" :placeholder="f.label" :aria-label="`Filter by ${f.label}`"
+          @update:model-value="(v) => setColFilter(f.key, v == null ? null : { text: '', values: [v] })" />
+      </template>
+      <FilterPicker :columns="filterChoices" :chosen="filterKeys" @toggle="toggleFilterCol" />
       <Button v-if="hasFilters || search" variant="ghost" icon-left="lucide-x" label="Clear" @click="clear" />
       <div class="ml-auto flex items-center gap-1.5">
         <span class="mr-1 text-sm tabular-nums text-ink-gray-5">{{ filtered.length === rows.length ? `${rows.length} records` : `${filtered.length} of ${rows.length}` }}</span>
         <ColumnChooser :groups="chooserGroups" :visible="new Set(visibleColumns.map((c) => c.key))" :pinned="pins" :locked="alwaysShown"
           :shown="visibleColumns.length" :total="columns.length" :has-essential="hasEssential" :essential-default="essentialDefault"
-          :pinned-labels="pinnedLabels" :unfit="unfitPins" :pins-changed="pinsChanged"
-          @toggle="toggle" @pin="togglePin" @reset-pins="resetPins" @all="setAll" @essential="setEssential" />
+          :pinned-labels="pinnedLabels" :unfit="unfitPins" :pins-changed="pinsChanged" :widths-changed="widthsChanged" :order-changed="orderChanged"
+          @toggle="toggle" @pin="togglePin" @reset-pins="resetPins" @all="setAll" @essential="setEssential"
+          @reset-widths="resetWidths" @reset-order="resetOrder" />
         <Button :icon="dense ? 'lucide-rows-3' : 'lucide-rows-2'" :label="dense ? 'Comfortable rows' : 'Compact rows'" :tooltip="dense ? 'Comfortable rows' : 'Compact rows'" variant="ghost" @click="setDense(!dense)" />
         <slot name="toolbar" />
       </div>
@@ -32,10 +35,13 @@
         <colgroup><col v-for="c in visibleColumns" :key="c.key" :style="{ width: `${colWidth(c)}rem` }" /></colgroup>
         <thead>
           <tr>
-            <th v-for="c in visibleColumns" :key="c.key" scope="col"
-              class="whitespace-nowrap border-b border-outline-gray-2 bg-surface-gray-1 px-3 text-xs font-medium text-ink-gray-5"
-              :class="[dense ? 'py-1.5' : 'py-2.5', c.align === 'right' ? 'text-right' : '', stickyClass(c)]" :style="stickyStyle(c, true)"
-              :aria-sort="sort.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined">
+            <th v-for="c in visibleColumns" :key="c.key" scope="col" draggable="true"
+              class="relative whitespace-nowrap border-b border-outline-gray-2 bg-surface-gray-1 px-3 text-xs font-medium text-ink-gray-5"
+              :class="[dense ? 'py-1.5' : 'py-2.5', c.align === 'right' ? 'text-right' : '', stickyClass(c), dragKey === c.key ? 'opacity-50' : '', dropKey === c.key ? 'bg-surface-gray-3' : '']"
+              :style="stickyStyle(c, true)"
+              :aria-sort="sort.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined"
+              @dragstart="startDrag($event, c)" @dragover.prevent="dropKey = c.key" @dragleave="dropKey === c.key && (dropKey = null)"
+              @drop.prevent="dropOn(c)" @dragend="endDrag">
               <div class="flex items-center gap-0.5" :class="c.align === 'right' ? 'justify-end' : ''">
                 <button v-if="c.sortable !== false" type="button" class="group/sort inline-flex min-w-0 max-w-full items-center gap-1 hover:text-ink-gray-8" @click="sortBy(c.key)">
                   <span class="truncate">{{ c.label }}</span>
@@ -43,13 +49,17 @@
                 </button>
                 <span v-else class="truncate">{{ c.label }}</span>
                 <ColumnFilter v-if="columnFilters && c.filterable !== false" :label="c.label" :values="distinct(c)" :model-value="colFilter[c.key]"
-                  :pinned="isPinned(c)" @update:model-value="(v) => setColFilter(c.key, v)" @pin="togglePin(c)" />
+                  :pinned="isPinned(c)" @update:model-value="(v) => setColFilter(c.key, v)" @pin="togglePin(c)" @move="(step) => moveBy(c, step)" />
                 <button v-if="isPinned(c)" type="button" class="grid size-5 shrink-0 place-items-center rounded text-ink-gray-7 hover:bg-surface-gray-3"
                   :aria-label="`Unpin ${c.label}`" :title="isStuck(c) ? `Pinned on the left. Click to unpin ${c.label}` : 'Pinned, but there is no room to keep it fixed on this screen. Click to unpin'"
                   @click.stop="togglePin(c)">
                   <span class="lucide-pin size-3.5" :class="isStuck(c) ? '' : 'opacity-40'" aria-hidden="true" />
                 </button>
               </div>
+              <!-- drag this edge to make the column wider or narrower; double-click puts it back -->
+              <span class="absolute inset-y-0 right-0 w-1.5 cursor-col-resize select-none hover:bg-surface-gray-4"
+                :class="resizing === c.key ? 'bg-surface-gray-4' : ''" role="separator" :aria-label="`Resize ${c.label}`"
+                @pointerdown.stop.prevent="startResize($event, c)" @dblclick.stop="resetWidth(c)" @click.stop />
             </th>
           </tr>
         </thead>
@@ -102,6 +112,7 @@ import CellValue from './CellValue.vue'
 import ColumnChooser from './ColumnChooser.vue'
 import ColumnFilter from './ColumnFilter.vue'
 import FilterPicker from './FilterPicker.vue'
+import { useOwnSearch } from '@/composables/usePageSearch'
 import { usePins, useStickyOffsets } from '@/composables/usePinnedColumns'
 
 const props = defineProps({
@@ -126,6 +137,8 @@ const props = defineProps({
   columnFilters: { type: Boolean, default: true }, // a filter on every column header (APU workflow: Course Plan)
 })
 const emit = defineEmits(['row-click'])
+// this table has its own search box, so the top bar hides the global one while the page is open
+useOwnSearch()
 
 // ---- persisted preferences (per viewer, best effort)
 const store = {
@@ -141,6 +154,82 @@ const setDense = (v) => { dense.value = v; store.set('tt-dense', v) }
 const persist = () => colKey.value && store.set(colKey.value, [...hidden.value])
 
 const hasEssential = computed(() => props.columns.some((c) => c.essential))
+
+// ---- column widths the viewer dragged (rem, per table)
+const widthKey = computed(() => (props.tableKey ? `tt-widths:${props.tableKey}` : null))
+const widths = ref((widthKey.value && store.get(widthKey.value)) || {})
+const saveWidths = () => widthKey.value && store.set(widthKey.value, widths.value)
+const resizing = ref(null)
+function startResize(e, c) {
+  const th = e.target.closest('th')
+  const startX = e.clientX
+  const startRem = (th?.offsetWidth || 0) / 16
+  resizing.value = c.key
+  const move = (ev) => (widths.value = { ...widths.value, [c.key]: Math.max(3, startRem + (ev.clientX - startX) / 16) })
+  const up = () => {
+    resizing.value = null
+    saveWidths()
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+}
+function resetWidth(c) {
+  const { [c.key]: _drop, ...rest } = widths.value
+  widths.value = rest
+  saveWidths()
+}
+function resetWidths() {
+  widths.value = {}
+  saveWidths()
+}
+const widthsChanged = computed(() => Object.keys(widths.value).length > 0)
+
+// ---- the order the viewer dragged the columns into (per table)
+const orderKey = computed(() => (props.tableKey ? `tt-order:${props.tableKey}` : null))
+const order = ref((orderKey.value && store.get(orderKey.value)) || [])
+const saveOrder = () => orderKey.value && store.set(orderKey.value, order.value)
+const orderOf = (c) => {
+  const i = order.value.indexOf(c.key)
+  return i === -1 ? order.value.length + props.columns.findIndex((x) => x.key === c.key) : i
+}
+const ordered = (cols) => [...cols].sort((a, b) => orderOf(a) - orderOf(b))
+// dragging a header moves the column; the list is kept over every column, hidden ones included
+function moveColumn(key, before) {
+  const keys = ordered(props.columns).map((c) => c.key).filter((k) => k !== key)
+  const at = before == null ? keys.length : keys.indexOf(before)
+  keys.splice(at === -1 ? keys.length : at, 0, key)
+  order.value = keys
+  saveOrder()
+}
+function moveBy(c, step) {
+  const shown = visibleColumns.value
+  const i = shown.findIndex((x) => x.key === c.key)
+  const target = shown[i + step]
+  if (!target) return
+  moveColumn(c.key, step < 0 ? target.key : shown[i + step + 1]?.key ?? null)
+}
+const orderChanged = computed(() => order.value.length > 0)
+function resetOrder() {
+  order.value = []
+  saveOrder()
+}
+const dragKey = ref(null)
+const dropKey = ref(null)
+function startDrag(e, c) {
+  dragKey.value = c.key
+  e.dataTransfer.effectAllowed = 'move'
+  try { e.dataTransfer.setData('text/plain', c.key) } catch { /* some browsers need a type they allow */ }
+}
+function dropOn(c) {
+  if (dragKey.value && dragKey.value !== c.key) moveColumn(dragKey.value, c.key)
+  endDrag()
+}
+function endDrag() {
+  dragKey.value = null
+  dropKey.value = null
+}
 // pinned columns (the page's sticky ones until the viewer chooses) come first and stay on the left
 const { isPinned, setPinned, reset: resetPins, labels: pinnedLabels, changed: pinsChanged, pins } = usePins(
   () => props.columns, () => (props.tableKey ? `tt-pins:${props.tableKey}` : null))
@@ -151,7 +240,8 @@ function togglePin(c) {
   setPinned(c, !isPinned(c))
 }
 const visibleColumns = computed(() => {
-  const shown = props.columns.filter(isVisible)
+  // pinned columns stay first: the sticky offsets are measured from the left edge
+  const shown = ordered(props.columns.filter(isVisible))
   return [...shown.filter(isPinned), ...shown.filter((c) => !isPinned(c))]
 })
 const chooserGroups = computed(() => {
@@ -188,7 +278,7 @@ function setEssential() {
 }
 // room for the header's filter button on top of the column's own width
 // and for the pin button a pinned column shows in its header
-const colWidth = (c) => (c.width || 9) + (props.columnFilters && c.filterable !== false ? 1.5 : 0) + (isPinned(c) ? 1.5 : 0)
+const colWidth = (c) => widths.value[c.key] || (c.width || 9) + (props.columnFilters && c.filterable !== false ? 1.5 : 0) + (isPinned(c) ? 1.5 : 0)
 const tableWidth = computed(() => visibleColumns.value.reduce((n, c) => n + colWidth(c), 0))
 
 // ---- height: the table keeps minRows rows visible (the page scrolls if the window is shorter)
@@ -234,20 +324,32 @@ function colMatch(c, r, f) {
   }
   return true
 }
-// ---- toolbar filters the viewer picks from the columns (remembered per table)
+// ---- toolbar filters: the page's own filters and every column, none shown until the viewer adds it
 const filterStoreKey = computed(() => (props.tableKey ? `tt-filters:${props.tableKey}` : null))
 const filterKeys = ref(new Set((filterStoreKey.value && store.get(filterStoreKey.value)) || []))
 const builtIn = computed(() => new Set(props.filters.map((f) => f.key)))
-const filterChoices = computed(() => props.columns.filter((c) => c.filterable !== false && !builtIn.value.has(c.key)).sort((a, b) => a.label.localeCompare(b.label)))
-const chosenFilterCols = computed(() => filterChoices.value.filter((c) => filterKeys.value.has(c.key)))
+const filterChoices = computed(() => [
+  ...props.filters.map((f) => ({ key: f.key, label: f.label, options: f.options, special: true })),
+  ...props.columns.filter((c) => c.filterable !== false && !builtIn.value.has(c.key)).map((c) => ({ key: c.key, label: c.label, column: c })),
+].sort((a, b) => a.label.localeCompare(b.label)))
+const chosenFilters = computed(() => filterChoices.value.filter((f) => filterKeys.value.has(f.key)))
 function toggleFilterCol(c) {
   const next = new Set(filterKeys.value)
   if (next.has(c.key)) {
     next.delete(c.key)
     setColFilter(c.key, null)
+    active[c.key] = null
   } else next.add(c.key)
   filterKeys.value = next
   if (filterStoreKey.value) store.set(filterStoreKey.value, [...next])
+}
+// a page can turn a filter on (e.g. from a notice above the table); it then shows in the toolbar too
+function setFilter(key, value) {
+  active[key] = value
+  if (value != null && !filterKeys.value.has(key)) {
+    filterKeys.value = new Set(filterKeys.value).add(key)
+    if (filterStoreKey.value) store.set(filterStoreKey.value, [...filterKeys.value])
+  }
 }
 // every value of a column for its toolbar dropdown (list columns split on commas)
 function valuesOf(c) {
@@ -260,8 +362,7 @@ function valuesOf(c) {
   return [...seen].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
 }
 const hasFilters = computed(() => Object.values(active).some((v) => v != null) || Object.values(colFilter).some(Boolean))
-// lets a page turn a filter on, e.g. from a notice above the table
-defineExpose({ setFilter: (key, value) => (active[key] = value), filteredRows: () => filtered.value })
+defineExpose({ setFilter, filteredRows: () => filtered.value })
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
   let out = props.rows.filter((r) => {
