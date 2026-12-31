@@ -27,6 +27,10 @@
 - [Course list import and faculty availability](courses/course-import-and-faculty-availability.md) — the sample
   template, importing from the Course list, and marking faculty busy slots.
 
+## Release notes
+- [Version 1.0.0 — December 2026](release-notes/2026-12.md) — everything merged into `develop` up to
+  31 December 2026, by pull request.
+
 ## Tables
 - [Table columns and filters](tables/pinned-columns.md) — pinning, width, order, and adding filters
   (Course Plan and every other list).
