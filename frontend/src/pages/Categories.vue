@@ -18,7 +18,6 @@
       :filters="[pendingFilter, { key: 'choice_type', label: 'Scheduling_Type', options: CHOICE_TYPES.map((c) => ({ label: c.label, value: c.value })) }]" @row-click="edit">
       <template #cell-category_id="{ value }"><CategoryChip :id="value" /></template>
       <template #cell-choice_type="{ value }"><span v-if="value">{{ choiceLabel(value) }}</span><span v-else class="tt-pill warn" title="Set it before generating">Not set</span></template>
-      <template #cell-sections="{ row }">{{ counts[row.category_id] || 0 }}</template>
     </DataTable>
   </div>
   <RecordDialog v-model:open="open" doctype="TT Category" label="category" :plan="plan.name" :record="current" :fields="fields" :slots="slots"
@@ -27,7 +26,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, createListResource } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import CategoryChip from '@/components/CategoryChip.vue'
 import DataTable from '@/components/DataTable.vue'
 import PageHead from '@/components/PageHead.vue'
@@ -39,28 +38,23 @@ import { useEditing } from '@/composables/useEditing'
 import { usePlan } from '@/composables/usePlan'
 import { useRecords } from '@/composables/useRecords'
 import { useWeek } from '@/composables/useWeek'
-import { CHOICE_TYPES, choiceLabel, slotName } from '@/utils/timetable'
+import { CHOICE_TYPES, choiceLabel } from '@/utils/timetable'
 
 const plan = usePlan()
 const { pending, filter: pendingFilter, reload: reloadPending } = usePending('TT Category')
 const pendingCount = computed(() => pending.value.size)
 const { canEdit, canEditRow, slots } = useEditing('TT Category')
 const week = useWeek()
-const slotTitle = (n) => slotName(n, week.value.slots, week.value.slots_per_day, week.value.days)
-const list = useRecords('TT Category', ['category_id', 'category_name', 'choice_type', 'choice_count', 'cross_school', 'allowed_slots', 'allowed_days', 'preferred_slots'], 'category_id asc')
-const sections = createListResource({ doctype: 'TT Section', fields: ['category'], filters: { plan: plan.name }, pageLength: 5000, auto: true, onError: () => {} })
-const counts = computed(() => (sections.data || []).reduce((m, s) => ((m[s.category] = (m[s.category] || 0) + 1), m), {}))
+// allowed_slots is edited in the dialog, so it is still read; it is not a column.
+const list = useRecords('TT Category', ['category_id', 'category_name', 'choice_type', 'choice_count', 'cross_school', 'allowed_slots'], 'category_id asc')
 const rows = computed(() => list.data || [])
-// The workbook's Categories sheet (Name, ID, Scheduling_Type, Scheduling_Count) plus scheduling limits.
+// Only the workbook's Categories sheet: Name, ID, Scheduling_Type, Scheduling_Count.
+// No allowed slots / allowed days / preferred slots / sections columns (APU feedback).
 const columns = [
-  { key: 'category_name', label: 'Name', width: 14, sticky: true, class: 'font-medium text-ink-gray-9' },
-  { key: 'category_id', label: 'ID', width: 14, essential: true },
-  { key: 'choice_type', label: 'Scheduling_Type', width: 11, essential: true },
-  { key: 'choice_count', label: 'Scheduling_Count', width: 11, align: 'right', essential: true, format: (r) => r.choice_count || '' },
-  { key: 'allowed_slots', label: 'Allowed slots', width: 9, type: 'slots', slotTitle },
-  { key: 'allowed_days', label: 'Allowed days', width: 7 },
-  { key: 'preferred_slots', label: 'Preferred slots', width: 8, type: 'slots', slotTitle },
-  { key: 'sections', label: 'Sections', width: 6, align: 'right', sortable: false, essential: true },
+  { key: 'category_name', label: 'Name', width: 18, sticky: true, class: 'font-medium text-ink-gray-9' },
+  { key: 'category_id', label: 'ID', width: 16, essential: true },
+  { key: 'choice_type', label: 'Scheduling_Type', width: 13, essential: true },
+  { key: 'choice_count', label: 'Scheduling_Count', width: 13, align: 'right', essential: true, format: (r) => r.choice_count || '' },
 ]
 const fields = computed(() => [
   { fieldname: 'category_id', label: 'Category ID', reqd: true, setOnly: true },
