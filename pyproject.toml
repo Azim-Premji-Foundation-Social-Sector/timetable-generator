@@ -17,13 +17,13 @@ dependencies = [
 requires = ["flit_core >=3.4,<4"]
 build-backend = "flit_core.buildapi"
 
-# The repository root also holds the original command-line engine (main.py, src/).
-# Only the Frappe app package is installed; the app loads src/ from the repository itself.
+# The scheduling engine lives in timetable_app/engine/. scripts/ holds the command-line
+# generator, which imports that same engine from the installed package.
 [tool.flit.module]
 name = "timetable_app"
 
 [tool.flit.sdist]
-include = ["src/", "main.py", "requirements.txt"]
+include = ["scripts/", "requirements.txt"]
 
 # Frappe versions this app supports (checked by bench and Frappe Cloud when adding the app).
 # Deployed on version-16; developed and tested on develop (17.0.0-dev) as well.

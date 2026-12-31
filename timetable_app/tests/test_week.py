@@ -49,7 +49,7 @@ class TestWeekModel(unittest.TestCase):
 
 class TestDefaultWeekUsesUpstream(unittest.TestCase):
 	def test_identical_allowed_starts(self):
-		from src.solver import TimetableSolver
+		from timetable_app.engine.solver import TimetableSolver
 
 		sc = ScenarioBuilder(rows()).build().scenario
 		ours, theirs = PlanSolver(sc), TimetableSolver(sc)
