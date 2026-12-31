@@ -30,14 +30,14 @@
         </tr>
       </tbody>
     </table>
+    <!-- no "Add time slot" here: the grid shows every slot of the plan's week and is only for marking slots
+         unavailable (APU feedback). Slots themselves are added in Semester plan setup. -->
     <p class="mt-1 text-xs text-ink-gray-5">{{ total }} of {{ days.length * spd }} slots available<template v-if="numbers"> (filled)</template>. Click a day or slot name to toggle the whole column or row.</p>
-    <AddSlotInline v-if="allowAdd" :disabled="disabled" />
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import AddSlotInline from './AddSlotInline.vue'
 import { DAYS, SLOTS_PER_DAY, formatDay, parseDay } from '@/utils/timetable'
 
 const props = defineProps({
@@ -46,7 +46,6 @@ const props = defineProps({
   spd: { type: Number, default: SLOTS_PER_DAY },
   slots: { type: Array, default: () => [] }, // labels
   disabled: Boolean,
-  allowAdd: { type: Boolean, default: true },
   offLabel: { type: String, default: '—' }, // text in a slot that is not free
   numbers: Boolean, // show each slot's number (day × slots a day + slot) instead of Free / offLabel; filled = available
 })
