@@ -10,6 +10,11 @@
     <template #default="{ close }">
       <div class="flex w-64 flex-col gap-2 rounded-lg border border-outline-gray-2 bg-surface-base p-2 text-sm font-normal normal-case tracking-normal text-ink-gray-8" style="box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14)" @click.stop>
         <Button size="sm" variant="ghost" icon-left="lucide-pin" class="w-full !justify-start" :label="pinned ? 'Unpin column' : 'Pin on the left'" @click="pin(close)" />
+        <!-- the header can also be dragged; these keep moving a column reachable from the keyboard -->
+        <div class="flex gap-2">
+          <Button size="sm" class="flex-1" icon-left="lucide-arrow-left" label="Move left" @click="move(-1, close)" />
+          <Button size="sm" class="flex-1" icon-left="lucide-arrow-right" label="Move right" @click="move(1, close)" />
+        </div>
         <TextInput v-model="text" type="search" :placeholder="`${label} contains…`" :aria-label="`${label} contains`" />
         <template v-if="values">
           <TextInput v-if="values.length > 8" v-model="find" type="search" placeholder="Find a value" aria-label="Find a value" />
@@ -40,9 +45,13 @@ const props = defineProps({
   modelValue: { type: Object, default: null }, // { text, values: [] } or null
   pinned: Boolean, // the column is pinned on the left
 })
-const emit = defineEmits(['update:modelValue', 'pin'])
+const emit = defineEmits(['update:modelValue', 'pin', 'move'])
 function pin(close) {
   emit('pin')
+  close()
+}
+function move(step, close) {
+  emit('move', step)
   close()
 }
 

@@ -26,7 +26,12 @@
             {{ unfit === 1 ? '1 pinned column does' : `${unfit} pinned columns do` }} not fit on this screen, so {{ unfit === 1 ? 'it scrolls' : 'they scroll' }} with the rest. Unpin one or use a wider window.
           </p>
         </div>
-        <p class="shrink-0 px-2 pt-2 text-[12px] text-ink-gray-5">Tick to show a column. Click <span class="lucide-pin inline-block size-3 align-[-1px]" aria-hidden="true" /> to keep it on the left while you scroll sideways.</p>
+        <div v-if="widthsChanged || orderChanged" class="mt-2 flex shrink-0 gap-1">
+          <Button v-if="orderChanged" size="sm" variant="ghost" icon-left="lucide-rotate-ccw" label="Reset order" @click="emit('reset-order')" />
+          <Button v-if="widthsChanged" size="sm" variant="ghost" icon-left="lucide-rotate-ccw" label="Reset widths" @click="emit('reset-widths')" />
+        </div>
+        <p class="shrink-0 px-2 pt-2 text-[12px] text-ink-gray-5">Tick to show a column. Click <span class="lucide-pin inline-block size-3 align-[-1px]" aria-hidden="true" /> to keep it on the left while you scroll sideways.
+          Drag a column header to move it, or its right edge to make it wider.</p>
         <div class="tt-scroll min-h-24 flex-1 overflow-y-auto py-1">
           <template v-for="g in groups" :key="g.label">
             <div v-if="g.label" class="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[.06em] text-ink-gray-5">{{ g.label }}</div>
@@ -64,6 +69,8 @@ defineProps({
   pinnedLabels: { type: Array, default: () => [] }, // labels of the pinned columns, in table order
   unfit: { type: Number, default: 0 }, // pinned columns that do not fit and scroll with the rest
   pinsChanged: Boolean, // the viewer changed the page's default pins
+  widthsChanged: Boolean, // the viewer dragged a column wider or narrower
+  orderChanged: Boolean, // the viewer moved a column
 })
-const emit = defineEmits(['toggle', 'pin', 'reset-pins', 'all', 'essential'])
+const emit = defineEmits(['toggle', 'pin', 'reset-pins', 'all', 'essential', 'reset-widths', 'reset-order'])
 </script>

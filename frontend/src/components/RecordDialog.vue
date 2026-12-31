@@ -1,5 +1,11 @@
 <template>
   <SidePanel v-model:open="open" :title="title" :subtitle="subtitle" :width="wide ? '48rem' : '34rem'">
+    <!-- the error stays at the top of the panel, in view however far the form is scrolled
+         (APU feedback: the error under a long availability grid was off screen) -->
+    <p v-if="error" class="tt-issue hard sticky top-0 z-10 mb-4 shadow-sm" role="alert" aria-live="assertive">
+      <span class="lucide-circle-alert mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span class="flex-1">{{ error }}</span>
+    </p>
     <form :id="formId" class="space-y-6" @submit.prevent="save">
       <section v-for="g in groups" :key="g.name" class="space-y-3">
         <h3 v-if="g.name" class="text-xs font-semibold uppercase tracking-wide text-ink-gray-5">{{ g.name }}</h3>
@@ -24,7 +30,6 @@
           </template>
         </div>
       </section>
-      <ErrorMessage :message="error" />
     </form>
     <template #footer>
       <Button v-if="!isNew && !readonly" theme="red" variant="ghost" icon-left="lucide-trash-2" label="Delete" @click="remove" />
@@ -38,7 +43,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Checkbox, ErrorMessage, Select, TextInput, Textarea, call, dialog, toast } from 'frappe-ui'
+import { Button, Checkbox, Select, TextInput, Textarea, call, dialog, toast } from 'frappe-ui'
 import SidePanel from './SidePanel.vue'
 import AvailabilityGrid from './AvailabilityGrid.vue'
 import SlotPicker from './SlotPicker.vue'

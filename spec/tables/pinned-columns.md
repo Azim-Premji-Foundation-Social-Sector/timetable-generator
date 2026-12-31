@@ -1,7 +1,8 @@
-# Pinned columns in tables
+# Table columns and filters
 
 Every list table (`DataTable`) lets each viewer choose which columns stay fixed on the left while the table
-scrolls sideways. The Course Plan is the main user: it has 25 columns.
+scrolls sideways, how wide they are, in what order they come, and which filters are on screen. The Course
+Plan is the main user: it has 25 columns.
 
 ## What the viewer can do
 - **Columns** (toolbar) lists every column with a pin button. Click it to pin or unpin. The top of the menu
@@ -23,6 +24,26 @@ scrolls sideways. The Course Plan is the main user: it has 25 columns.
 Pinned columns stay fixed only while they take up at most **60%** of the table's visible width, so the rest can
 still scroll. The first pinned column always stays fixed. Pins that don't fit scroll with the rest. Their
 header pin is faded, and the Columns menu says how many don't fit.
+
+## Column width and order
+- **Width:** drag the right edge of a column header. Double-click that edge puts the column back to the
+  page's width. Widths are kept per browser and table in `tt-widths:<tableKey>` (rem per column key);
+  **Reset widths** in the Columns menu clears them.
+- **Order:** drag a column header onto another to drop it in that place, or use **Move left** / **Move right**
+  in the column header's filter menu (the keyboard-reachable way). The order covers hidden columns too, so a
+  column keeps its place when it is shown again. Kept in `tt-order:<tableKey>`; **Reset order** clears it.
+- Pinned columns always come first, whatever the order: the sticky offsets are measured from the left edge.
+
+## Filters
+No filter is shown until the viewer adds one. **Add filter** lists, A–Z, both the page's own filters
+(Verification, Seats, Availability …) and every column; ticking one puts its dropdown in the toolbar.
+The choice is kept in `tt-filters:<tableKey>`. Each column header also keeps its own filter menu
+(contains / pick values), which does not need to be added first. Pages that turn a filter on themselves
+(`setFilter`) also make it appear in the toolbar.
+
+## One search box a screen
+A page's table carries the search for its own records, so the top bar hides the global search while such a
+page is open (`src/composables/usePageSearch.js`: `DataTable` registers itself, `PageHead` reads the flag).
 
 ## How it works
 - `src/composables/usePinnedColumns.js`: `usePins` keeps the pinned set; `useStickyOffsets` measures the
