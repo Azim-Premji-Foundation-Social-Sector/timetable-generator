@@ -27,7 +27,7 @@
       </div>
     </div>
     <!-- table -->
-    <div ref="scroller" class="tt-scroll overflow-auto" :style="{ maxHeight }" @scroll="onScroll">
+    <div ref="scroller" class="tt-scroll overflow-auto" :style="{ maxHeight, minHeight }" @scroll="onScroll">
       <table ref="tableEl" class="tt-table text-left text-sm" :style="{ width: `max(100%, ${tableWidth}rem)` }">
         <colgroup><col v-for="c in visibleColumns" :key="c.key" :style="{ width: `${colWidth(c)}rem` }" /></colgroup>
         <thead>
@@ -74,7 +74,7 @@
             @click="emit('row-click', row)" @keydown.enter="emit('row-click', row)">
             <td v-for="(c, ci) in visibleColumns" :key="c.key"
               class="max-w-0 border-b border-outline-gray-1 bg-surface-base px-3 transition-colors group-hover/row:bg-surface-gray-1 group-focus/row:bg-surface-gray-2"
-              :class="[dense ? 'py-1.5' : 'py-2.5', c.class, c.align === 'right' ? 'text-right tabular-nums' : '', stickyClass(c)]" :style="stickyStyle(c)">
+              :class="[dense ? 'py-1.5' : 'py-2', c.class, c.align === 'right' ? 'text-right tabular-nums' : '', stickyClass(c)]" :style="stickyStyle(c)">
               <slot :name="`cell-${c.key}`" :row="row" :value="row[c.key]">
                 <CellValue :value="c.format ? c.format(row) : row[c.key]" :type="c.type || (c.align === 'right' ? 'number' : 'text')" :spd="c.spd || 6" :slot-title="c.slotTitle || null" />
               </slot>
@@ -121,6 +121,8 @@ const props = defineProps({
   essentialDefault: Boolean,
   pending: { type: Set, default: null }, // row keys with a change waiting for verification (maker-checker)
   maxHeight: { type: String, default: 'calc(100vh - 260px)' },
+  // keep at least this many rows on screen, even on a short window (APU: "a minimum of 12 rows per screen")
+  minRows: { type: Number, default: 12 },
   columnFilters: { type: Boolean, default: true }, // a filter on every column header (APU workflow: Course Plan)
 })
 const emit = defineEmits(['row-click'])
@@ -188,6 +190,15 @@ function setEssential() {
 // and for the pin button a pinned column shows in its header
 const colWidth = (c) => (c.width || 9) + (props.columnFilters && c.filterable !== false ? 1.5 : 0) + (isPinned(c) ? 1.5 : 0)
 const tableWidth = computed(() => visibleColumns.value.reduce((n, c) => n + colWidth(c), 0))
+
+// ---- height: the table keeps minRows rows visible (the page scrolls if the window is shorter)
+const ROW_REM = { comfortable: 2.3125, dense: 2.0625 } // row height incl. padding and border
+const HEAD_REM = { comfortable: 2.3125, dense: 1.8125 } // the sticky header row
+const minHeight = computed(() => {
+  const m = dense.value ? 'dense' : 'comfortable'
+  const n = Math.min(props.minRows, props.loading && !props.rows.length ? props.minRows : filtered.value.length)
+  return n ? `${(n * ROW_REM[m] + HEAD_REM[m]).toFixed(4)}rem` : null
+})
 
 // ---- pinned (sticky) columns
 const scroller = ref(null)
