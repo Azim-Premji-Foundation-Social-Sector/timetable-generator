@@ -40,7 +40,7 @@ async function openList(list) {
 
 test('Slots is not in the Master Data menu', async () => {
   await openList('schools')
-  await expect(page.getByRole('link', { name: /^Slots/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Slots$/ })).toHaveCount(0)
 })
 
 for (const list of ['schools', 'programmes']) {
@@ -81,9 +81,9 @@ test('Faculty: current data download once there are records; full screen after a
 test('switching lists in the side menu hides and shows the button', async () => {
   await openList('cohorts')
   await expect(upload()).toBeVisible()
-  await page.getByRole('link', { name: /^Programmes/ }).click()
+  await page.getByRole('link', { name: 'Master Data: Programmes' }).click()
   await expect(page).toHaveURL(/master-data\/programmes/)
   await expect(upload()).toHaveCount(0)
-  await page.getByRole('link', { name: /^Faculty/ }).click()
+  await page.getByRole('link', { name: 'Master Data: Faculty' }).click()
   await expect(upload()).toBeVisible()
 })

@@ -51,6 +51,18 @@ def reject_either_room(doc):
 		)
 
 
+def require_lab_type(doc):
+	"""Lab sessions are placed by lab type, so a lab without one could never be used."""
+	if (doc.room_type or "").upper() == "LAB" and not doc.lab_type:
+		frappe.throw(_("Labs need a lab type."))
+
+
+def require_capacity(doc):
+	"""Theory sessions are placed by class size, so a classroom without a capacity could never be used."""
+	if doc.room_type == "CLASSROOM" and not (doc.capacity or 0) > 0:
+		frappe.throw(_("Classrooms need a capacity."))
+
+
 def keep_matching_layout(doc):
 	"""A classroom has only a Room layout and a lab only a Lab layout: the form hides the other one, so a value left there
 	when the room type changes could not be seen or cleared, and must not reach the solver."""

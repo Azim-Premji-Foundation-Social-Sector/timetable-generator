@@ -131,6 +131,8 @@ def get_overview(plan: str) -> dict:
 		"week": week_payload(plan),
 		"counts": counts,
 		"versions": versions,
+		"version_count": frappe.db.count("TT Version", {"plan": plan}),
+		"can_delete": bool(frappe.has_permission("TT Plan", "delete", plan)),
 		"readiness": {**{k: readiness.get(k) for k in ("ok", "errors", "warnings", "checked_on", "stats")}, "top": _top_issues(readiness)} if readiness else None,
 		"running": running,
 		"steps": steps,

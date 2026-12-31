@@ -301,17 +301,30 @@ def set_user_campuses(user: str, campuses: list[str] | None = None) -> dict:
 	return {"campuses": _campus_map([user]).get(user, []), "removed_schools": removed}
 
 
+def _accounts_without_a_role() -> list[str]:
+	user, has_role = frappe.qb.DocType("User"), frappe.qb.DocType("Has Role")
+	return (
+		frappe.qb.from_(user)
+		.left_join(has_role)
+		.on((has_role.parent == user.name) & (has_role.parenttype == "User"))
+		.where(has_role.name.isnull() & user.name.notin(["Administrator", "Guest"]))
+		.select(user.name)
+	).run(pluck=True)
+
+
 @frappe.whitelist(methods=["GET"])
 def get_people() -> list[dict]:
 	"""Everyone holding a role managed here, with their campuses and, per role, their schools. An Admin sees the people
-	on their campuses and can change those limited to them ("editable")."""
+	on their campuses and can change those limited to them ("editable"). Accounts with no role at all (access removed)
+	are listed too, for every admin, so they can be given access again; other apps' users hold a role and are not."""
 	scope = _access_scope()
 	roles = _managed_roles()
 	held = frappe.get_all(
 		"Has Role", filters={"role": ("in", roles or [""]), "parenttype": "User", "parent": ("not in", ["Administrator", "Guest"])},
 		fields=["parent", "role"],
 	)
-	names = sorted({h.parent for h in held})
+	without_role = set(_accounts_without_a_role())
+	names = sorted({h.parent for h in held} | without_role)
 	users = frappe.get_all("User", filters={"name": ("in", names or [""])}, fields=["name", "email", "full_name", "enabled", "user_image"], order_by="full_name asc")
 	campuses = _campus_map(names)
 	tags: dict[tuple[str, str], list[str]] = {}
@@ -321,12 +334,16 @@ def get_people() -> list[dict]:
 	by_user: dict[str, list[str]] = {}
 	for h in held:
 		by_user.setdefault(h.parent, []).append(h.role)
-	def editable(user_campuses: list[str]) -> bool:
-		return scope is None or (bool(user_campuses) and set(user_campuses) <= scope)
+	def no_access(user: str) -> bool:
+		return user in without_role and not campuses.get(user)
+
+	def editable(user: str) -> bool:
+		theirs = set(campuses.get(user, []))
+		return scope is None or no_access(user) or (bool(theirs) and theirs <= scope)
 
 	return [
 		{
-			"editable": editable(campuses.get(u.name, [])),
+			"editable": editable(u.name),
 			"name": u.name, "email": u.email, "full_name": u.full_name, "enabled": u.enabled, "user_image": u.user_image,
 			"campuses": campuses.get(u.name, []),
 			"roles": [
@@ -335,7 +352,7 @@ def get_people() -> list[dict]:
 			],
 		}
 		for u in users
-		if scope is None or set(campuses.get(u.name, [])) & scope
+		if scope is None or no_access(u.name) or set(campuses.get(u.name, [])) & scope
 	]
 
 
@@ -424,6 +441,8 @@ def _check_admin_change(scope: set[str] | None, user: str, held: set[str], wante
 	current = set(_campus_map([user]).get(user, []))
 	if (held or current) and not (current and current <= scope):
 		frappe.throw(_("This person works on other campuses too; ask a System Manager or Super Admin."), frappe.PermissionError)
+	if not wanted and not campuses:
+		return  # removing all access leaves no campus to choose
 	if not campuses or not set(campuses) <= scope:
 		frappe.throw(_("Choose the person's campuses from yours: {0}.").format(", ".join(sorted(scope))), frappe.PermissionError)
 
@@ -504,7 +523,7 @@ def create_staff_user(
 	if existing := frappe.db.exists("User", email) or frappe.db.exists("User", {"email": email}):
 		if not frappe.db.get_value("User", existing, "enabled"):
 			frappe.throw(_("{0} already has an account, but it is disabled. Ask a System Manager to enable it.").format(email))
-		frappe.throw(_("{0} already has an account. Use Add people to give them access.").format(email))
+		frappe.throw(_("{0} already has an account. Find them under People, or use Add people, to give them access.").format(email))
 	_check_role(role)
 	if password:
 		_check_password(password)

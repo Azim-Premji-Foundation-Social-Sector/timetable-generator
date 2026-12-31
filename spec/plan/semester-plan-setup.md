@@ -8,6 +8,16 @@ Name, campus, year / month / career, and the semester dates.
 *Slots blocked every day* (`TT Plan.lunch_slots`) is no longer offered. The field stays in the DocType and the
 engine still honours it, so a plan that already has a value shows the input until it is cleared and saved.
 
+## Delete a semester plan
+- **Delete semester plan** at the top of the page. Shown to people with **delete** permission on this `TT Plan`
+  (`get_overview` returns `can_delete`): shipped for System Manager, Timetable Super Admin, and Timetable Admin on
+  their own campuses.
+- The user types the plan's name. The dialog says how many course sections and timetable versions go with it.
+  All the plan's data is deleted; Master Data is kept. It cannot be undone.
+- **Refused** (`TTPlan.on_trash`, so in Desk too) while a timetable is being generated, while the plan is
+  published (status *Finalised*: reopen it on Versions & review) or frozen (unfreeze it on Changes to verify).
+- **Test:** `test_campus_access.py` (`test_delete_semester_plan`).
+
 ## Week structure
 - **Teaching days** and **Regular days**, then the **slots of one day** (label, start, end, regular). The same
   slots repeat on every teaching day.

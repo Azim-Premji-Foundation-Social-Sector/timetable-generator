@@ -1,8 +1,6 @@
 # Copyright (c) 2026, Azim Premji Foundation - TFSS and contributors
 # For license information, please see license.txt
 
-import frappe
-from frappe import _
 from frappe.model.document import Document
 
 from timetable_app.timetable_generator.utils import (
@@ -12,6 +10,8 @@ from timetable_app.timetable_generator.utils import (
 	keep_matching_layout,
 	normalise_list,
 	reject_either_room,
+	require_capacity,
+	require_lab_type,
 	validate_availability,
 )
 
@@ -27,9 +27,7 @@ class TTRoom(Document):
 		normalise_list(self, "lab_layouts", upper=True)  # lab layout (labs)
 		reject_either_room(self)
 		keep_matching_layout(self)
-		if self.room_type == "CLASSROOM" and not (self.capacity or 0) > 0:
-			frappe.throw(_("Classrooms need a capacity."))
-		if self.room_type == "LAB" and not self.lab_type:
-			frappe.throw(_("Labs need a lab type."))
+		require_capacity(self)
+		require_lab_type(self)
 		validate_availability(self)
 		ensure_unique(self, "room_id", "Room")

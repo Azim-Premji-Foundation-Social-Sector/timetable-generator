@@ -67,6 +67,38 @@ class CampusAccess(unittest.TestCase):
 		room_b = frappe.db.get_value("TT Room", {"plan": self.plans["b"]})
 		self.assertFalse(frappe.has_permission("TT Room", "read", room_b))
 
+	def test_delete_semester_plan(self):
+		"""Refused for people without delete rights, and for everyone while the plan is published, frozen or generating."""
+		from timetable_app.api import roles
+		from timetable_app.api.session import get_overview
+
+		plan = self.plans["a"]
+		roles.set_user_campuses(self.user.name, [self.a])
+		frappe.set_user(self.user.name)
+		self.assertFalse(get_overview(plan)["can_delete"])
+		self.assertRaises(frappe.PermissionError, frappe.delete_doc, "TT Plan", plan)
+		frappe.set_user("Administrator")
+		self.user.add_roles("Timetable Admin")
+		frappe.set_user(self.user.name)
+		self.assertTrue(get_overview(plan)["can_delete"])
+		self.assertRaises(frappe.PermissionError, frappe.delete_doc, "TT Plan", self.plans["b"])  # another campus
+
+		for values, message in (({"status": "Finalised"}, "published timetable"), ({"status": "Setup", "frozen": 1}, "is frozen")):
+			frappe.db.set_value("TT Plan", plan, values)
+			with self.assertRaisesRegex(frappe.ValidationError, message):
+				frappe.delete_doc("TT Plan", plan)
+			self.assertTrue(frappe.db.exists("TT Room", {"plan": plan}))
+		frappe.db.set_value("TT Plan", plan, "frozen", 0)
+		version = frappe.get_doc({"doctype": "TT Version", "plan": plan, "version_label": "V1"}).insert(ignore_permissions=True)
+		frappe.db.set_value("TT Version", version.name, "run_status", "Running")
+		with self.assertRaisesRegex(frappe.ValidationError, "being generated"):
+			frappe.delete_doc("TT Plan", plan)
+		frappe.db.set_value("TT Version", version.name, "run_status", "Completed")
+		frappe.db.set_value("TT Plan", plan, "active_version", version.name)  # reopened after publishing: can go
+		frappe.delete_doc("TT Plan", plan)
+		for dt in ("TT Plan", "TT Room", "TT Version"):
+			self.assertFalse(frappe.db.exists(dt, {"name": plan} if dt == "TT Plan" else {"plan": plan}))
+
 	def test_campuses_listed_changed_and_cleared(self):
 		from timetable_app.api import roles
 

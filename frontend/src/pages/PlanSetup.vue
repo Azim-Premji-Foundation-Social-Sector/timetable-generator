@@ -1,5 +1,6 @@
 <template>
   <PageHead title="Semester plan setup">
+    <Button v-if="plan.overview.data?.can_delete" variant="ghost" theme="red" icon-left="lucide-trash-2" label="Delete semester plan" @click="deletePlan" />
     <Button v-if="canEdit" variant="solid" label="Save" :loading="saving" :disabled="!doc" @click="save" />
   </PageHead>
   <div v-if="!doc" class="flex justify-center py-20"><Spinner class="size-6" /></div>
@@ -9,8 +10,7 @@
       <h2 class="font-medium text-ink-gray-8">Semester plan</h2>
       <div class="grid gap-4 sm:grid-cols-3">
         <TextInput :model-value="doc.plan_name" label="Semester plan name" disabled />
-        <Select v-model="doc.campus" class="w-full" label="Campus" :options="campusOptions" :disabled="!canEdit" placeholder="Choose a campus"
-          description="People limited to a campus see only its plans." />
+        <TextInput :model-value="doc.campus" label="Campus" disabled />
         <div class="grid grid-cols-3 gap-2">
           <Select v-model="doc.plan_year" label="Year" :options="YEARS" :disabled="!canEdit" />
           <Select v-model="doc.plan_month" label="Month" :options="MONTHS" :disabled="!canEdit" />
@@ -106,11 +106,13 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { Button, Checkbox, Select, Spinner, TextInput, call, createResource, dialog, toast } from 'frappe-ui'
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { Button, Checkbox, Select, Spinner, TextInput, call, dialog, toast } from 'frappe-ui'
 import PageHead from '@/components/PageHead.vue'
 import PageIntro from '@/components/PageIntro.vue'
 import { useEditing } from '@/composables/useEditing'
+import { useCampusPlans } from '@/composables/useCampusPlans'
 import { usePlan } from '@/composables/usePlan'
 import { api } from '@/utils/api'
 
@@ -119,14 +121,10 @@ const YEARS = Array.from({ length: 8 }, (_, i) => new Date().getFullYear() - 3 +
 import { ALL_DAYS } from '@/utils/timetable'
 
 const plan = usePlan()
+const router = useRouter()
+const { refresh } = useCampusPlans()
 const { canEdit } = useEditing()
 const doc = ref(null)
-const campusList = createResource({ url: 'timetable_app.api.master_data.get_summary', method: 'GET', auto: true, onError: () => {} })
-const campusOptions = computed(() => {
-  const list = [...(campusList.data?.campuses || [])]
-  if (doc.value?.campus && !list.includes(doc.value.campus)) list.push(doc.value.campus)
-  return list.map((c) => ({ label: c, value: c }))
-})
 const saving = ref(false)
 const days = ref([])
 const regularDays = ref([])
@@ -185,6 +183,40 @@ function save() {
     message: 'Faculty availability, allowed slots and meeting slots on what you removed will be lost when you save.',
     confirmLabel: 'Save',
     onConfirm: doSave,
+  })
+}
+// The server refuses a published, frozen or generating plan too (TTPlan.on_trash); say why before asking for the name.
+function deletePlan() {
+  const { plan: p, counts, version_count: versions } = plan.overview.data
+  const blocked = p.status === 'Finalised'
+    ? { why: 'It has a published timetable. Reopen it on Versions & review first.', label: 'Open Versions & review', route: 'Versions' }
+    : p.frozen ? { why: 'It is frozen. Unfreeze it on Changes to verify first.', label: 'Open Changes to verify', route: 'Changes' } : null
+  if (blocked)
+    return dialog.confirm({
+      title: "This semester plan can't be deleted yet",
+      message: blocked.why,
+      icon: 'lucide-info',
+      actions: [
+        { label: 'Close' },
+        { label: blocked.label, variant: 'solid', onClick: ({ close }) => { close(); router.push({ name: blocked.route, params: { plan: p.name } }) } },
+      ],
+    })
+  const n = (count, one) => `${count || 0} ${one}${count === 1 ? '' : 's'}`
+  dialog.prompt({
+    title: `Delete ${p.plan_name}?`,
+    message: `This deletes the semester plan with its ${n(counts['TT Section'], 'course section')}, ${n(versions, 'timetable version')} and all its other data. Master Data is kept. It cannot be undone.`,
+    theme: 'red',
+    fields: [{
+      name: 'confirm', label: `Type ${p.plan_name} to confirm`, placeholder: p.plan_name, required: true,
+      validate: (v) => ((v || '').trim() === p.plan_name.trim() ? null : `Type ${p.plan_name} exactly.`),
+    }],
+    confirmLabel: 'Delete semester plan',
+    onConfirm: async () => {
+      await call('frappe.client.delete', { doctype: 'TT Plan', name: p.name })
+      toast.success(`${p.plan_name} deleted`)
+      await router.push(p.campus ? { name: 'Campus', params: { campus: p.campus } } : { name: 'Campuses' })
+      refresh()
+    },
   })
 }
 async function doSave() {

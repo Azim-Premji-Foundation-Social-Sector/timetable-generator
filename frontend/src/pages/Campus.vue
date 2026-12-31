@@ -40,17 +40,19 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ErrorMessage, TextInput, call, createResource, dialog, toast } from 'frappe-ui'
 import { useRouter } from 'vue-router'
 import PageHead from '@/components/PageHead.vue'
 import NewTermDialog from '@/components/terms/NewTermDialog.vue'
 import TermCard from '@/components/terms/TermCard.vue'
+import { useCampusPlans } from '@/composables/useCampusPlans'
 import { session } from '@/session'
 import { errorMessage } from '@/utils/api'
 
 const props = defineProps({ campus: { type: String, required: true } })
-const plans = createResource({ url: 'timetable_app.api.session.list_plans', auto: true, onError: () => {} })
+const { plans, refresh } = useCampusPlans()
+onMounted(refresh) // also puts a campus that was just created in the side menu
 // Master Data counts: only for the delete check and the empty-state hint (no Master Data cards on this page)
 const masters = createResource({ url: 'timetable_app.api.master_data.get_summary', method: 'GET', onError: () => {} })
 watch(() => props.campus, (c) => masters.submit({ campus: c }).catch(() => {}), { immediate: true })
@@ -75,11 +77,17 @@ function deleteCampus() {
   const c = props.campus
   if (terms.value.length) {
     // the server refuses too; say why before asking for the name
+    const [first] = terms.value
+    const names = terms.value.slice(0, 5).map((t) => t.plan_name).join(', ')
+    const more = terms.value.length > 5 ? ` and ${terms.value.length - 5} more` : ''
     return dialog.confirm({
       title: `${c} still has semester plans`,
-      message: `Delete or move its ${terms.value.length} ${terms.value.length === 1 ? 'semester plan' : 'semester plans'} first, then delete the campus.`,
+      message: `Delete these first: ${names}${more}. Use Delete semester plan on each one's Semester plan setup, or choose another campus there to move it.`,
       icon: 'lucide-info',
-      actions: [{ label: 'OK', variant: 'solid' }],
+      actions: [
+        { label: 'Close' },
+        { label: terms.value.length === 1 ? 'Open the plan' : 'Open the first plan', variant: 'solid', onClick: ({ close }) => { close(); router.push({ name: 'PlanSetup', params: { plan: first.name } }) } },
+      ],
     })
   }
   dialog.prompt({
@@ -96,6 +104,7 @@ function deleteCampus() {
     onConfirm: async () => {
       await call('timetable_app.api.master_data.delete_campus', { campus: c })
       toast.success(`${c} deleted`)
+      await refresh()
       router.push({ name: 'Campuses' })
     },
   })

@@ -54,6 +54,8 @@ class RolesAndPermissions(unittest.TestCase):
 		self.assertNotIn("Timetable Manager", listed)  # retired: Super Admin / Admin are the programme office
 		self.assertEqual(listed["PC_RW"]["kind"], "school")
 		self.assertTrue(listed["PC_RW"]["locked"])
+		self.assertEqual(listed["Timetable Super Admin"]["description"], "Admin access to every campus")
+		self.assertEqual(listed["Timetable Admin"]["description"], "Admin access to their campus")
 		self.assertEqual(listed["PC_RW"]["description"], "Programme Coordinator · Read-write: can change records of their schools")
 		self.assertTrue(listed["Timetable Viewer"]["description"])
 		self.assertNotIn("System Manager", listed)  # never edited here
@@ -116,11 +118,14 @@ class RolesAndPermissions(unittest.TestCase):
 		self.assertEqual([r["role"] for r in row["roles"]], ["Timetable Viewer"])
 		self.assertEqual(frappe.db.get_value("User", new, "user_type"), "System User")
 
-		# all access removed: off the list, but Add people finds the account and can give access again
-		roles.save_person_access(new, roles=[], campuses=[])
-		self.assertNotIn(new, [p["name"] for p in roles.get_people()])
+		# all access removed: still listed, without roles, and Add people finds the account too
+		row = roles.save_person_access(new, roles=[], campuses=[])
+		self.assertEqual((row["name"], row["roles"], row["campuses"]), (new, [], []))
+		self.assertIn(new, [p["name"] for p in roles.get_people()])
+		frappe.get_doc("User", self.user).add_roles("Website Manager")  # another app's user: not ours to list
+		self.assertNotIn(self.user, [p["name"] for p in roles.get_people()])
 		self.assertIn(new, [u.name for u in roles.search_users(email)])
-		with self.assertRaisesRegex(frappe.ValidationError, "Use Add people"):
+		with self.assertRaisesRegex(frappe.ValidationError, "use Add people"):
 			roles.create_staff_user(email, "New", send_welcome_email=0)
 		roles.save_person_access(new, roles=[{"role": "Timetable Viewer"}], campuses=[])
 		self.assertIn(new, [p["name"] for p in roles.get_people()])

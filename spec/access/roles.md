@@ -12,11 +12,14 @@ change them on the Roles tab (Custom DocPerm).
 | Timetable Approver | Reviewers | Approves or rejects submitted timetable versions. **Hidden** from Users & access (APU feedback, 2026-12-21); a System Manager gives it in Desk. |
 | Timetable Viewer | Everyone who signs in | **Timetables only, no input data**: My timetable, Versions & review, Free slots, Reports (not the input workbook). Rights only on TT Campus, TT Plan, TT Version and TT Entry, so the server refuses input records too. A plan opens on My timetable; other screens send them back. Given automatically with an admin or school role, and as the only role when someone is first added, including a **New account** closed without choosing anything. |
 
-An account with no Timetable role (all access removed, or created before December 2026 without a role) is not on the
-People tab. **Add people** finds it by name or email, whatever its Frappe user type, so access can be given again.
+An account with no role at all (all access removed, or created before December 2026 without a role) stays on the People
+tab as **No access**, for every admin, and does not count under *People with access*. Open it to give access again. A user
+who holds only roles from outside the app is not listed; **Add people** finds them by name or email.
 
 **New account** has an optional **Password**. It must meet the site's password policy (System Settings). Left empty, the
 person sets their own from the welcome email, which needs an outgoing Email Account on the site.
+
+The People tab filters by role, campus and **status** (Active, Needs school level access, No access, Disabled).
 
 **Set password** in a person's side panel changes an existing person's password and signs them out everywhere. System
 Manager only (button and server), because whoever sets a password can sign in as that person.
@@ -26,7 +29,7 @@ only (TT Settings rights); only Super Admin can change it, including the app nam
 
 ## School roles
 
-Three roles, shown as **Program Co-ordinator roles**, tagged per person with the schools they work on (see
+Three roles, shown as **Programme office and Programme Co-ordinator roles**, tagged per person with the schools they work on (see
 `school_scope.py`). Admins can give these on their campuses.
 
 | Role | Description |

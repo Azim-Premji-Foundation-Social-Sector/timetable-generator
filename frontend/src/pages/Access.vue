@@ -21,7 +21,7 @@
     <template v-else>
       <!-- counts only, no links or sub-text (APU feedback); people who need school access show in the People tab's Status -->
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="People with access" :value="people.data.length" icon="lucide-users" />
+        <StatCard label="People with access" :value="count(hasAccess)" icon="lucide-users" />
         <StatCard label="APU admins" :value="count((p) => p.roles.some((r) => !r.school_role && kindOf(r.role) === 'app' && r.role !== roles.data.view_role))" icon="lucide-shield" />
         <StatCard label="Programme Office" :value="count(holds('PO_RW'))" icon="lucide-landmark" />
         <StatCard label="Program Co-ordinators" :value="count(holds('PC_RW'))" icon="lucide-school" />
@@ -36,7 +36,7 @@
       </div>
 
       <PeopleTable v-if="tab === 'people'" :people="people.data" :roles="roles.data.roles" :campuses="roles.data.campuses" :schools="roles.data.schools"
-        :status="route.query.status === 'attention' ? 'attention' : 'all'" @open="openPerson" />
+        :status="route.query.status || ''" @open="openPerson" />
       <template v-else-if="currentRole">
         <button type="button" class="flex items-center gap-1 self-start text-sm text-ink-gray-5 hover:text-ink-gray-8" @click="go({ tab: 'roles' })">
           <span class="lucide-arrow-left size-4" aria-hidden="true" /> All roles
@@ -63,6 +63,7 @@ import PeopleTable from '@/components/access/PeopleTable.vue'
 import PersonPanel from '@/components/access/PersonPanel.vue'
 import RoleDetail from '@/components/access/RoleDetail.vue'
 import RolesGrid from '@/components/access/RolesGrid.vue'
+import { hasAccess } from '@/components/access/access'
 import { api, errorMessage } from '@/utils/api'
 
 const route = useRoute()

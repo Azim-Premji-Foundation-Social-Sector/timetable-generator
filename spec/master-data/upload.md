@@ -1,5 +1,13 @@
 # Master Data: Upload Excel
 
+## Where Master Data is in the menu
+**Master Data** is its own section in the side menu, with one line per list (Schools, Programmes, Cohorts, Classrooms &
+labs, Faculty). Inside a semester plan it sits below Scheduling, apart from the plan's own *Setup & data*, so campus
+records are not mistaken for the plan's. The lines open the campus being worked on. The icon-only menu has one Master
+Data icon, and the page then shows a list picker. Not shown to a Timetable Viewer.
+
+## Upload Excel
+
 **Upload Excel** opens *Upload <list>* for the list that is open: download that list's blank template (or its
 current data, shown only when the list has records), upload the workbook, check it, import. Only that list's
 sheet is read (`lists=<key>` on `preview`, `import_file` and `download_template`); rows are matched by code,

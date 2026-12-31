@@ -2,12 +2,13 @@
   <PageHead title="Course Plan">
     <Button v-if="rows.length" icon-left="lucide-download" label="Export all" @click="download('timetable_app.api.data_io.export_inputs', { plan: plan.name })" />
     <Button v-if="canEdit" icon-left="lucide-file-up" label="Import" @click="importOpen = true" />
-    <Button v-if="canEdit" variant="solid" icon-left="lucide-plus" label="New section" @click="edit(null)" />
+    <Button v-if="canEdit" variant="solid" icon-left="lucide-plus" label="New Course Plan" @click="edit(null)" />
   </PageHead>
   <div class="tt-page">
     <PageIntro title="Course Plan" icon="lucide-book-open" />
     <PendingNote :count="pendingCount" />
-    <DataTable ref="table" :pending="pending" table-key="course-plan" essential-default :columns="columns" :rows="rows" :loading="list.list.loading"
+    <!-- no :pending here: the per-row "Pending" badge is not shown on Course Plan (APU feedback); the Pending filter and PendingNote still are -->
+    <DataTable ref="table" table-key="course-plan" essential-default :columns="columns" :rows="rows" :loading="list.list.loading"
       :search-keys="['course_code', 'course_name', 'faculty_ids', 'required_cohorts', 'optional_cohorts', 'category', 'school', 'remarks']"
       search-placeholder="Search Course ID, title, faculty, cohort, school" :filters="filters" @row-click="edit">
       <template #cell-category="{ value }"><CategoryChip v-if="value" :id="value" /></template>

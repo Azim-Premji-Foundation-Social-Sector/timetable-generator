@@ -56,3 +56,27 @@ test('the plan address and old Overview links redirect to Course Plan; Overview 
   await expect(page.locator('nav').getByText('Overview', { exact: true })).toHaveCount(0)
   await expect(page.locator('nav').getByText('Course Plan', { exact: true })).toBeVisible()
 })
+
+test('the campus tree in the side menu opens a campus and a plan from any page', async () => {
+  await page.goto('/timetable/master-data')
+  const tree = page.locator('#campus-tree')
+  const arrow = tree.getByRole('button', { name: `${campus} semester plans` })
+  if ((await arrow.getAttribute('aria-expanded')) === 'false') await arrow.click()
+  await tree.locator(`a[href="${sectionsPath()}"]`).click()
+  await expect(page).toHaveURL((u) => u.pathname === sectionsPath())
+  await expect(tree.locator(`a[href="${sectionsPath()}"]`)).toHaveAttribute('aria-current', 'true') // still there inside the plan
+  await tree.locator(`a[href="/timetable/campuses/${encodeURIComponent(campus)}"]`).first().click()
+  await expect(page).toHaveURL((u) => u.pathname === `/timetable/campuses/${encodeURIComponent(campus)}`)
+})
+
+test('switching plans on the same screen loads the new plan\'s records', async () => {
+  const other = await call(page, 'timetable_app.api.data_io.create_plan', { plan_name: `_E2E Other ${campus.slice(-5)}`, campus, start_date: '2027-08-02', end_date: '2027-12-17' })
+  try {
+    await page.goto(sectionsPath())
+    const asked = page.waitForRequest((r) => r.url().includes('/api/') && `${decodeURIComponent(r.url())}${r.postData() || ''}`.includes(other) && !/get_overview|get_options/.test(r.url()))
+    await page.locator(`#campus-tree a[href="/timetable/plans/${encodeURIComponent(other)}/sections"]`).click()
+    await asked
+  } finally {
+    await call(page, 'frappe.client.delete', { doctype: 'TT Plan', name: other })
+  }
+})
